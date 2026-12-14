@@ -41,8 +41,20 @@ function timeAgo(iso: string): string {
 }
 
 function whatsAppLink(phone: string): string {
+  // Local numbers are stored as 01XXXXXXXXX; the Bangladesh country code is
+  // 880, so dropping the leading 0 and prepending "880" (not "88") gives the
+  // correct E.164-style digits wa.me expects.
   const digits = phone.replace(/^0/, "");
-  return `https://wa.me/88${digits}`;
+  return `https://wa.me/880${digits}`;
+}
+
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 function EntrySkeleton() {
@@ -298,44 +310,75 @@ export default function EventBoard() {
                 transition={reducedMotion ? undefined : { delay: Math.min(i, 8) * 0.04, duration: 0.2 }}
               >
                 <Card
-                  className={`p-4 ${entry.status === "sold" ? "opacity-60" : ""} ${
+                  interactive
+                  className={`overflow-hidden p-0 ${entry.status === "sold" ? "opacity-60" : ""} ${
                     entry.isPerfectMatch ? "ring-2 ring-emerald-400" : ""
                   }`}
                 >
-                  {entry.isPerfectMatch && (
-                    <Badge variant="success" icon={<Sparkles className="h-3 w-3" aria-hidden="true" />} className="mb-2">
-                      Perfect match
-                    </Badge>
-                  )}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-neutral-900">
-                        {entry.name} <span className="font-normal text-neutral-500">· {entry.batch}</span>
-                      </p>
-                      <p className="text-sm text-neutral-600">{entry.department.nameEn}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Badge variant="brand">{entry.hasHall.nameEn}</Badge>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+                  <div className="p-4">
+                    {entry.isPerfectMatch && (
+                      <Badge variant="success" icon={<Sparkles className="h-3 w-3" aria-hidden="true" />} className="mb-2.5">
+                        Perfect match
+                      </Badge>
+                    )}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700"
+                          aria-hidden="true"
+                        >
+                          {initials(entry.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-neutral-900">
+                            {entry.name} <span className="font-normal text-neutral-500">· Batch {entry.batch}</span>
+                          </p>
+                          <p className="truncate text-sm text-neutral-500">{entry.department.nameEn}</p>
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 pl-1 text-xs text-neutral-400">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {timeAgo(entry.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-xl bg-neutral-50 p-2.5">
+                      <div className="min-w-0">
+                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Has</p>
+                        <Badge variant="brand" className="w-full justify-center truncate">
+                          {entry.hasHall.nameEn}
+                        </Badge>
+                      </div>
+                      <ArrowRight className="mt-5 h-4 w-4 shrink-0 text-neutral-400" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Wants</p>
                         {entry.anyHall ? (
-                          <Badge variant="neutral">Any hall</Badge>
+                          <Badge variant="neutral" className="w-full justify-center">
+                            Any hall
+                          </Badge>
                         ) : (
-                          entry.wantedHalls.map((h) => (
-                            <Badge key={h.id} variant="neutral">
-                              {h.nameEn}
-                            </Badge>
-                          ))
+                          <div className="flex flex-wrap gap-1">
+                            {entry.wantedHalls.map((h) => (
+                              <Badge key={h.id} variant="neutral">
+                                {h.nameEn}
+                              </Badge>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      {entry.note && <p className="mt-2 text-sm italic text-neutral-500">{entry.note}</p>}
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-neutral-400">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {timeAgo(entry.createdAt)}
-                    </span>
+
+                    {entry.note && <p className="mt-2.5 text-sm italic text-neutral-500">“{entry.note}”</p>}
                   </div>
                   {entry.status !== "sold" && (
-                    <div className="mt-3 flex gap-2">
-                      <Button href={`tel:${entry.phone}`} variant="secondary" size="sm" icon={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}>
+                    <div className="flex gap-2 border-t border-neutral-100 bg-neutral-50/60 p-3">
+                      <Button
+                        href={`tel:${entry.phone}`}
+                        variant="secondary"
+                        size="sm"
+                        className="flex-1"
+                        icon={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}
+                      >
                         Call
                       </Button>
                       <Button
@@ -344,7 +387,7 @@ export default function EventBoard() {
                         rel="noreferrer"
                         variant="primary"
                         size="sm"
-                        className="bg-emerald-600 hover:bg-emerald-700"
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700"
                         icon={<MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />}
                       >
                         WhatsApp
