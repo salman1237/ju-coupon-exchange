@@ -4,6 +4,7 @@ COPY package.json ./
 COPY server/package.json server/package.json
 RUN npm install --workspace server --include-workspace-root
 COPY server server
+RUN npx --workspace server prisma generate
 RUN npm run build --workspace server
 
 FROM node:20-alpine AS runtime
@@ -14,5 +15,6 @@ COPY server/package.json server/package.json
 RUN npm install --workspace server --include-workspace-root --omit=dev
 COPY --from=build /app/server/dist server/dist
 COPY server/prisma server/prisma
+RUN npx --workspace server prisma generate
 EXPOSE 4000
-CMD ["node", "server/dist/index.js"]
+CMD ["sh", "-c", "npx --workspace server prisma migrate deploy && node server/dist/index.js"]
