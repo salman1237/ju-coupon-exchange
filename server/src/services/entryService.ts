@@ -1,0 +1,189 @@
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
+import type { EntryStatus } from "@prisma/client";
+import { prisma } from "../lib/prisma.js";
+
+export class EntryServiceError extends Error {
+  status: number;
+  fields?: Record<string, string[]>;
+
+  constructor(status: number, message: string, fields?: Record<string, string[]>) {
+    super(message);
+    this.status = status;
+    this.fields = fields;
+  }
+}
+
+const entrySelect = {
+  id: true,
+  eventId: true,
+  name: true,
+  batch: true,
+  note: true,
+  anyHall: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  phone: true,
+  department: { select: { id: true, nameEn: true, nameBn: true } },
+  hasHall: { select: { id: true, nameEn: true, nameBn: true, gender: true } },
+  wantedHalls: { select: { hall: { select: { id: true, nameEn: true, nameBn: true, gender: true } } } },
+} as const;
+
+function toPublicDto(entry: {
+  id: string;
+  eventId: string;
+  name: string;
+  phone: string;
+  batch: string;
+  note: string | null;
+  anyHall: boolean;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+  department: { id: string; nameEn: string; nameBn: string | null };
+  hasHall: { id: string; nameEn: string; nameBn: string | null; gender: string };
+  wantedHalls: { hall: { id: string; nameEn: string; nameBn: string | null; gender: string } }[];
+}) {
+  // phone is intentionally included in the public DTO: Call/WhatsApp buttons need it,
+  // and the product spec has students post it to be contacted. Never pinHash/manageToken.
+  return {
+    id: entry.id,
+    eventId: entry.eventId,
+    name: entry.name,
+    phone: entry.phone,
+    batch: entry.batch,
+    note: entry.note,
+    anyHall: entry.anyHall,
+    status: entry.status,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+    department: entry.department,
+    hasHall: entry.hasHall,
+    wantedHalls: entry.wantedHalls.map((w) => w.hall),
+  };
+}
+
+export type CreateEntryInput = {
+  eventId: string;
+  name: string;
+  phone: string;
+  batch: string;
+  departmentId: string;
+  hasHallId: string;
+  wantedHallIds: string[];
+  anyHall: boolean;
+  note?: string;
+  pin: string;
+};
+
+export async function createEntry(input: CreateEntryInput) {
+  const event = await prisma.event.findUnique({ where: { id: input.eventId } });
+  if (!event) throw new EntryServiceError(404, "Event not found");
+  if (event.status !== "active") throw new EntryServiceError(409, "This event is not currently accepting entries");
+
+  const hasHall = await prisma.hall.findUnique({ where: { id: input.hasHallId } });
+  if (!hasHall || !hasHall.enabled) throw new EntryServiceError(400, "Invalid hall", { hasHallId: ["Invalid hall"] });
+
+  const department = await prisma.department.findUnique({ where: { id: input.departmentId } });
+  if (!department || !department.enabled) {
+    throw new EntryServiceError(400, "Invalid department", { departmentId: ["Invalid department"] });
+  }
+
+  let wantedHallIds: string[] = [];
+  if (!input.anyHall) {
+    if (input.wantedHallIds.length === 0) {
+      throw new EntryServiceError(400, "Select at least one wanted hall or choose Any hall", {
+        wantedHallIds: ["Select at least one wanted hall or choose Any hall"],
+      });
+    }
+    const wantedHalls = await prisma.hall.findMany({ where: { id: { in: input.wantedHallIds } } });
+    const validIds = new Set(wantedHalls.filter((h) => h.enabled && h.gender === hasHall.gender).map((h) => h.id));
+    const invalid = input.wantedHallIds.filter((id) => !validIds.has(id));
+    if (invalid.length > 0) {
+      throw new EntryServiceError(400, "Wanted halls must be the same gender as your own hall", {
+        wantedHallIds: ["Wanted halls must be the same gender as your own hall"],
+      });
+    }
+    wantedHallIds = input.wantedHallIds;
+  }
+
+  const existingOpen = await prisma.entry.findFirst({
+    where: { eventId: input.eventId, phone: input.phone, status: "open" },
+  });
+  if (existingOpen) {
+    throw new EntryServiceError(409, "This phone number already has an open entry for this event");
+  }
+
+  const pinHash = await bcrypt.hash(input.pin, 10);
+  const manageToken = crypto.randomBytes(24).toString("base64url");
+
+  const entry = await prisma.entry.create({
+    data: {
+      eventId: input.eventId,
+      name: input.name,
+      phone: input.phone,
+      batch: input.batch,
+      departmentId: input.departmentId,
+      hasHallId: input.hasHallId,
+      anyHall: input.anyHall,
+      note: input.note,
+      pinHash,
+      manageToken,
+      wantedHalls: { create: wantedHallIds.map((hallId) => ({ hallId })) },
+    },
+    select: entrySelect,
+  });
+
+  return { ...toPublicDto(entry), manageToken };
+}
+
+export type ListEntriesInput = {
+  eventId: string;
+  hasHallId?: string;
+  wantsHallId?: string;
+  departmentId?: string;
+  batch?: string;
+  q?: string;
+  includeSold?: boolean;
+  meHasHallId?: string;
+  meWantsHallId?: string;
+};
+
+export async function listEntries(input: ListEntriesInput) {
+  const statusFilter: EntryStatus | { in: EntryStatus[] } = input.includeSold
+    ? { in: ["open", "sold"] }
+    : "open";
+
+  const entries = await prisma.entry.findMany({
+    where: {
+      eventId: input.eventId,
+      status: statusFilter,
+      ...(input.hasHallId ? { hasHallId: input.hasHallId } : {}),
+      ...(input.departmentId ? { departmentId: input.departmentId } : {}),
+      ...(input.batch ? { batch: input.batch } : {}),
+      ...(input.q ? { name: { contains: input.q, mode: "insensitive" } } : {}),
+      ...(input.wantsHallId
+        ? { OR: [{ anyHall: true }, { wantedHalls: { some: { hallId: input.wantsHallId } } }] }
+        : {}),
+    },
+    orderBy: { createdAt: "desc" },
+    select: entrySelect,
+  });
+
+  return entries.map((entry) => {
+    const dto = toPublicDto(entry);
+    let isPerfectMatch = false;
+    if (input.meHasHallId && input.meWantsHallId) {
+      const wantsMyHall = dto.anyHall || dto.wantedHalls.some((h) => h.id === input.meHasHallId);
+      isPerfectMatch = dto.hasHall.id === input.meWantsHallId && wantsMyHall;
+    }
+    return { ...dto, isPerfectMatch };
+  });
+}
+
+export async function getEntryById(id: string) {
+  const entry = await prisma.entry.findUnique({ where: { id }, select: entrySelect });
+  if (!entry) return null;
+  return toPublicDto(entry);
+}

@@ -4,6 +4,48 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### Perfect-match UX: a standalone "I have / I want" picker on the board, not tied to a posted entry
+`EventBoard.tsx` has its own "I have: [hall] — I want: [hall]" selects at the
+top, independent of whether the viewer has posted an entry. The choice is
+persisted in `sessionStorage` (key `ju-coupon-exchange:me-hall-preference`)
+and sent as `meHasHallId`/`meWantsHallId` query params to
+`GET /api/events/:eventId/entries`, which the server uses to compute each
+entry's `isPerfectMatch` flag.
+**Why:** per FR-14, a visitor browsing the board may not have posted an entry
+yet (or ever) but still wants to see who matches them — tying the match
+calculation to "your own posted entry" would mean browsers-only users get no
+highlighting at all. `sessionStorage` (not `localStorage`) because the
+preference is relevant for one visit/session, not a long-term account-like
+setting the student has none of.
+**How to apply:** if a future feature adds "my entry" lookup via the manage
+token (F12), consider auto-filling this picker from that entry's hasHall as a
+convenience — but the standalone picker should stay as the default/fallback.
+
+### Honeypot field: `website`, silent no-op on trip
+`POST /api/events/:eventId/entries` accepts an optional `website` field.
+Client renders it visually hidden (off-screen positioning + `aria-hidden` +
+`tabIndex={-1}`, not `display:none`) so it stays in the tab/DOM flow a naive
+scraper fills in. If non-empty server-side, the request returns `201
+{id:"ok",honeypot:true}` — a fake success — rather than a 400/403, and nothing
+is written to the database.
+**Why:** rejecting visibly teaches unsophisticated bots to look for the
+honeypot and avoid it; a fake success gives no signal either way, while costing
+nothing (no DB write happens). `display:none` alone is avoided because some
+spam bots specifically skip fields hidden that way; off-screen positioning is
+less commonly special-cased.
+**How to apply:** any other public create endpoint added later (there currently
+aren't any besides entry creation) should reuse the same `website` field name
+and silent-success pattern for consistency, not invent a new honeypot scheme.
+
+### WhatsApp link format: `https://wa.me/88<local-number-without-leading-0>`
+`EventBoard.tsx`'s `whatsAppLink()` strips the entry phone's leading `0` and
+prefixes Bangladesh's country code `88` (not `+88` — `wa.me` doesn't want the
+plus sign).
+**Why:** `wa.me` links require the full international number with no leading
+zero and no `+`; Bangladesh numbers are always stored/validated in the local
+`01XXXXXXXXX` format (see docs/Rules.md's phone regex), so the conversion is
+always just "drop the 0, prepend 88".
+
 ### Audit log pagination: offset-based, not cursor-based
 `GET /api/admin/audit-log` takes `?limit&offset` (default 50/0, max limit 200).
 **Why:** admin-only, low-volume, low-concurrency read; offset pagination is

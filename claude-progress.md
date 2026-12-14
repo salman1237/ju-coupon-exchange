@@ -4,6 +4,64 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F08/F09/F10: student home, post-coupon, event board (core public flow)
+
+**Done:**
+- Backend: `server/src/services/entryService.ts` (business logic: hall/dept
+  validation, gender-matched wanted-hall enforcement re-derived server-side,
+  one-open-entry-per-phone-per-event pre-check ahead of the DB's partial
+  unique index, bcryptjs PIN hashing, `manageToken` generation via
+  `crypto.randomBytes(24).toString('base64url')`), `server/src/routes/entries.ts`
+  mounting `entriesForEventRouter` at `/api/events/:eventId/entries` (POST
+  create, GET list) and `entriesRouter` at `/api/entries` (GET `/api/entries/:id`
+  single entry). `POST .../entries` is rate-limited 5/10min/IP.
+  - **Honeypot field name: `website`** (optional string). If present/non-empty,
+    the request returns 201 with `{id:"ok",honeypot:true}` and silently
+    creates nothing — no visible rejection signal to the bot.
+  - **Perfect-match query params: `meHasHallId` + `meWantsHallId`** on
+    `GET /api/events/:eventId/entries`. When both are present, each entry gets
+    `isPerfectMatch: entry.hasHall.id === meWantsHallId && (entry.anyHall ||
+    entry.wantedHalls includes meHasHallId)`.
+  - List filters: `hasHallId`, `wantsHallId`, `departmentId`, `batch`, `q`
+    (case-insensitive name search), `includeSold`.
+  - Public entry DTO deliberately includes `phone` (needed for Call/WhatsApp
+    buttons per the product spec) but never `pinHash`/`manageToken` — those
+    only ever appear in the one create-response.
+- Frontend: `client/src/pages/Home.tsx` (active events list, staggered
+  Framer Motion entrance, `useReducedMotion` hook), `client/src/pages/EventBoard.tsx`
+  (`/events/:id` — filters, perfect-match "I have/I want" picker persisted in
+  `sessionStorage`, sold-entries toggle, floating mobile "+" post button, Call/
+  WhatsApp links), `client/src/pages/PostCoupon.tsx` (`/events/:id/post` — full
+  form incl. client-side gender-filtered wanted-hall multi-select, visually
+  hidden honeypot input named `website`, manage-link success screen with Copy
+  button). New shared hooks: `useReducedMotion`, `useDebounce`. New
+  `client/src/types/api.ts` for shared DTO types.
+- Tests: `entries-create.test.ts` (5), `entries-list.test.ts` (5) on the
+  server; `home.test.tsx` (2), `post-coupon.test.tsx` (2, including the
+  gender-filter business logic), `event-board.test.tsx` (1) on the client.
+  Added a jsdom `matchMedia` polyfill to `client/src/setupTests.ts` (jsdom
+  doesn't implement it, needed by `useReducedMotion`).
+- Full verification green: server lint/typecheck/test(28)/build, client
+  lint/typecheck/test(9 files... 9 tests across 5 files)/build.
+- **Manual end-to-end check** against the real local Postgres (server started
+  for real via `tsx src/index.ts`, hit with curl): posted a coupon entry on
+  the seeded sample event, confirmed it appears in the list response with
+  `pinHash`/`manageToken` absent, confirmed a gender-mismatched `wantedHallIds`
+  entry is rejected 400. Throwaway entry cleaned up afterward; dev server
+  process killed.
+
+**State:** core student flow (browse → post → see board) now fully works
+end-to-end against the live stack, not just mocked tests.
+
+**Next step:** F11 (mark sold via manage token or phone+PIN, sold entries
+hidden-by-default), F12 (edit/delete own entry — `ManageEntry` page, the
+`/entries/manage/:manageToken` route referenced by PostCoupon's success
+screen doesn't exist yet), then F13/F14 (admin dashboard, entries table +
+CSV export), F15 (closed-event guards), F16 (UI polish pass), F17 (README +
+final check).
+
+---
+
 ## 2026-12-14 — F05/F06/F07: admin Events/Halls/Departments CRUD + audit log
 
 **Done:**

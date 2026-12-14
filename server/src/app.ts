@@ -8,6 +8,7 @@ import { eventsAdminRouter, eventsPublicRouter } from "./routes/events.js";
 import { hallsAdminRouter, hallsPublicRouter } from "./routes/halls.js";
 import { departmentsAdminRouter, departmentsPublicRouter } from "./routes/departments.js";
 import { auditLogRouter } from "./routes/auditLog.js";
+import { entriesForEventRouter, entriesRouter } from "./routes/entries.js";
 
 export function createApp() {
   const app = express();
@@ -31,6 +32,8 @@ export function createApp() {
   app.use("/api/admin/departments", departmentsAdminRouter);
   app.use("/api/departments", departmentsPublicRouter);
   app.use("/api/admin/audit-log", auditLogRouter);
+  app.use("/api/events/:eventId/entries", entriesForEventRouter);
+  app.use("/api/entries", entriesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { message: "Not found" } });

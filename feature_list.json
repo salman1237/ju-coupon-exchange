@@ -69,25 +69,25 @@
       "id": "F08",
       "fr": "FR-08",
       "behavior": "GET /api/events (active only) + Home page listing active events, tap-through to board.",
-      "verification": "npm run test --workspace server -- events-public && npm run test --workspace client -- home",
-      "state": "not_started",
-      "evidence": null
+      "verification": "npm run test --workspace server -- events && npm run test --workspace client -- home",
+      "state": "passing",
+      "evidence": "public active-only filter already covered by events.test.ts (F05); client home.test.tsx 2/2 pass (renders active events, empty state); manual check: GET /api/events returns only active events"
     },
     {
       "id": "F09",
       "fr": "FR-09,FR-10,FR-11,FR-12",
       "behavior": "POST /api/events/:id/entries: full create flow — Zod validation, gender-filtered wanted-hall enforcement, honeypot check, PIN hashing, manage-token generation, one-open-entry-per-phone-per-event enforcement; PostCoupon form on client with matching client-side validation and manage-link display with Copy button.",
       "verification": "npm run test --workspace server -- entries-create && npm run test --workspace client -- post-coupon",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "server entries-create.test.ts 5/5 pass; client post-coupon.test.tsx 2/2 pass; manual curl E2E (real Postgres): create succeeds and returns manageToken (never pinHash), list excludes pinHash/manageToken, wrong-gender wantedHallIds rejected 400 -- cleaned up afterward"
     },
     {
       "id": "F10",
       "fr": "FR-13,FR-14,FR-15",
       "behavior": "GET /api/events/:id/entries (open by default, filterable: hasHall, wantsHall, department, batch, name) + EventBoard page: entry cards newest-first, filters, perfect-match highlighting, call/WhatsApp buttons.",
       "verification": "npm run test --workspace server -- entries-list && npm run test --workspace client -- event-board",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "server entries-list.test.ts 5/5 pass (default excludes sold, filters, perfect-match flag); client event-board.test.tsx 1/1 pass (renders cards, highlights perfect match)"
     },
     {
       "id": "F11",
