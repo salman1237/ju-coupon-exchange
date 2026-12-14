@@ -1,0 +1,149 @@
+{
+  "_comment": "WIP = 1: at most one item in state 'active' at a time. 'passing' may only be set after the verification command has actually been run and shown green in-session. Order is the intended build order; later items may depend on earlier ones.",
+  "features": [
+    {
+      "id": "F00",
+      "fr": "init",
+      "behavior": "Repo scaffold: npm workspaces (client, server), docker-compose for Postgres, .env.example, Makefile, init.sh all runnable; server has one health-check route and one passing test; client boots to a placeholder page.",
+      "verification": "make check",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F01",
+      "fr": "FR-01",
+      "behavior": "One-time scraper (server/prisma/scripts/scrape-ju-reference-data.ts) pulls halls (name EN/BN, gender) and departments/institutes from https://juniv.edu into server/prisma/seed-data/halls.json and departments.json with sourceUrl + fetchedAt.",
+      "verification": "npm run scrape:reference-data --workspace server -- --dry-run && test -s server/prisma/seed-data/halls.json && test -s server/prisma/seed-data/departments.json",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F02",
+      "fr": "FR-02",
+      "behavior": "Prisma schema + migration: Hall, Department, Event, Entry, AdminUser, AuditLog models with correct relations, enums (gender, event status, entry status) and indexes (incl. partial unique on Entry(eventId, phone) where status='open').",
+      "verification": "npm run prisma:migrate --workspace server -- --name init && npm run typecheck --workspace server",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F03",
+      "fr": "FR-03",
+      "behavior": "Idempotent seed script upserts halls/departments from seed-data JSON and creates one sample active Event.",
+      "verification": "npm run prisma:seed --workspace server && npm run prisma:seed --workspace server",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F04",
+      "fr": "FR-04",
+      "behavior": "POST /api/admin/login: bcrypt-checked credentials from env, JWT issued in httpOnly cookie, rate-limited; middleware/adminAuth guards /api/admin/* routes.",
+      "verification": "npm run test --workspace server -- admin-auth",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F05",
+      "fr": "FR-05",
+      "behavior": "Admin Events CRUD API + admin UI: create/edit/list events, set status draft/active/closed.",
+      "verification": "npm run test --workspace server -- events && npm run test --workspace client -- events-admin",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F06",
+      "fr": "FR-06",
+      "behavior": "Admin Halls & Departments management: add/edit/disable, reflected in public endpoints (disabled halls/departments excluded from student-facing selects).",
+      "verification": "npm run test --workspace server -- halls departments",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F07",
+      "fr": "FR-07",
+      "behavior": "AuditLog entries written for admin create/edit/delete/mark-sold/login actions; admin UI lists recent audit entries.",
+      "verification": "npm run test --workspace server -- audit-log",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F08",
+      "fr": "FR-08",
+      "behavior": "GET /api/events (active only) + Home page listing active events, tap-through to board.",
+      "verification": "npm run test --workspace server -- events-public && npm run test --workspace client -- home",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F09",
+      "fr": "FR-09,FR-10,FR-11,FR-12",
+      "behavior": "POST /api/events/:id/entries: full create flow — Zod validation, gender-filtered wanted-hall enforcement, honeypot check, PIN hashing, manage-token generation, one-open-entry-per-phone-per-event enforcement; PostCoupon form on client with matching client-side validation and manage-link display with Copy button.",
+      "verification": "npm run test --workspace server -- entries-create && npm run test --workspace client -- post-coupon",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F10",
+      "fr": "FR-13,FR-14,FR-15",
+      "behavior": "GET /api/events/:id/entries (open by default, filterable: hasHall, wantsHall, department, batch, name) + EventBoard page: entry cards newest-first, filters, perfect-match highlighting, call/WhatsApp buttons.",
+      "verification": "npm run test --workspace server -- entries-list && npm run test --workspace client -- event-board",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F11",
+      "fr": "FR-16,FR-17",
+      "behavior": "POST /api/entries/:id/mark-sold (via manage token or phone+PIN), sold entries hidden by default with a board toggle to show them, rate-limited.",
+      "verification": "npm run test --workspace server -- entries-mark-sold",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F12",
+      "fr": "FR-18,FR-19",
+      "behavior": "PATCH/DELETE /api/entries/:id (via manage token or phone+PIN) + ManageEntry client page for edit/delete.",
+      "verification": "npm run test --workspace server -- entries-edit-delete && npm run test --workspace client -- manage-entry",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F13",
+      "fr": "FR-20",
+      "behavior": "Admin dashboard: per-event total/open/sold counts, entries-per-hall chart, most-wanted halls, recent activity feed.",
+      "verification": "npm run test --workspace server -- admin-dashboard && npm run test --workspace client -- admin-dashboard",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F14",
+      "fr": "FR-21",
+      "behavior": "Admin entries table: search/filter, view/hide/delete/mark-sold, CSV export.",
+      "verification": "npm run test --workspace server -- admin-entries-export && npm run test --workspace client -- admin-entries-table",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F15",
+      "fr": "FR-22,FR-23",
+      "behavior": "Closed events read-only everywhere on student side (no create/edit/mark-sold accepted server-side even if attempted directly).",
+      "verification": "npm run test --workspace server -- closed-event-guards",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F16",
+      "fr": "NFR",
+      "behavior": "UI/UX pass: animations (with prefers-reduced-motion), loading/empty/error states, accessibility (labels, keyboard nav, contrast), responsive check at 360/768/1280px, floating mobile post button.",
+      "verification": "npm run lint --workspace client && npm run build --workspace client",
+      "state": "not_started",
+      "evidence": null
+    },
+    {
+      "id": "F17",
+      "fr": "DoD",
+      "behavior": "README with setup/env/seed/run instructions; final make check green; docker compose up + one command brings up a fully seeded local app.",
+      "verification": "make check",
+      "state": "not_started",
+      "evidence": null
+    }
+  ]
+}
