@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { ADMIN_COOKIE_NAME, adminCookieOptions, signAdminToken } from "../lib/jwt.js";
 import { adminAuth } from "../middleware/adminAuth.js";
+import { logAdminAction } from "../services/auditLog.js";
 
 export const adminRouter = Router();
 
@@ -46,6 +47,7 @@ adminRouter.post("/login", loginLimiter, async (req, res, next) => {
 
     const token = signAdminToken({ adminId: admin.id, email: admin.email });
     res.cookie(ADMIN_COOKIE_NAME, token, adminCookieOptions());
+    await logAdminAction(admin.id, "login", "AdminUser", admin.id);
     res.json({ email: admin.email });
   } catch (err) {
     next(err);

@@ -46,24 +46,24 @@
       "fr": "FR-05",
       "behavior": "Admin Events CRUD API + admin UI: create/edit/list events, set status draft/active/closed.",
       "verification": "npm run test --workspace server -- events && npm run test --workspace client -- events-admin",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "server: 5/5 events.test.ts pass; client: 2/2 events-admin.test.tsx pass; manual curl flow: login, create event, list (with entryCount), status change, public endpoint filters by active"
     },
     {
       "id": "F06",
       "fr": "FR-06",
       "behavior": "Admin Halls & Departments management: add/edit/disable, reflected in public endpoints (disabled halls/departments excluded from student-facing selects).",
       "verification": "npm run test --workspace server -- halls departments",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "server: halls.test.ts 3/3, departments.test.ts 3/3 pass; manual curl flow: created hall, confirmed in public /api/halls with gender filter, disable removes from public list"
     },
     {
       "id": "F07",
       "fr": "FR-07",
       "behavior": "AuditLog entries written for admin create/edit/delete/mark-sold/login actions; admin UI lists recent audit entries.",
       "verification": "npm run test --workspace server -- audit-log",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "audit-log.test.ts 2/2 pass (login + create both logged, visible via GET /api/admin/audit-log); admin UI page at /admin/audit-log; mark-sold/delete logging deferred to F11/F12 when those actions exist"
     },
     {
       "id": "F08",

@@ -4,6 +4,10 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { healthRouter } from "./routes/health.js";
 import { adminRouter } from "./routes/admin.js";
+import { eventsAdminRouter, eventsPublicRouter } from "./routes/events.js";
+import { hallsAdminRouter, hallsPublicRouter } from "./routes/halls.js";
+import { departmentsAdminRouter, departmentsPublicRouter } from "./routes/departments.js";
+import { auditLogRouter } from "./routes/auditLog.js";
 
 export function createApp() {
   const app = express();
@@ -20,6 +24,13 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/admin/events", eventsAdminRouter);
+  app.use("/api/events", eventsPublicRouter);
+  app.use("/api/admin/halls", hallsAdminRouter);
+  app.use("/api/halls", hallsPublicRouter);
+  app.use("/api/admin/departments", departmentsAdminRouter);
+  app.use("/api/departments", departmentsPublicRouter);
+  app.use("/api/admin/audit-log", auditLogRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { message: "Not found" } });

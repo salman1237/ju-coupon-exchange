@@ -21,6 +21,10 @@ describe("admin auth", () => {
   });
 
   afterAll(async () => {
+    const admin = await prisma.adminUser.findUnique({ where: { email: TEST_EMAIL } });
+    if (admin) {
+      await prisma.auditLog.deleteMany({ where: { adminId: admin.id } });
+    }
     await prisma.adminUser.deleteMany({ where: { email: TEST_EMAIL } });
     await prisma.$disconnect();
   });

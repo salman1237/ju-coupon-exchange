@@ -4,6 +4,54 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F05/F06/F07: admin Events/Halls/Departments CRUD + audit log
+
+**Done:**
+- Backend: `server/src/routes/{events,halls,departments,auditLog}.ts`. Each of
+  events/halls/departments exports an admin-protected router (CRUD, mounted at
+  `/api/admin/<resource>`) and a public read-only router (mounted at
+  `/api/<resource>`, filters to active-only / enabled-only, admin-only fields
+  stripped). `server/src/services/auditLog.ts` (`logAdminAction`) writes an
+  AuditLog row on every admin create/update and on login (wired into
+  `server/src/routes/admin.ts`'s login handler too). `/api/admin/audit-log`
+  lists them paginated (`?limit&offset`), newest first, joined to admin email.
+- Frontend: `client/src/lib/api.ts` (fetch wrapper, `credentials: 'include'`,
+  throws `ApiError` with server message/fields). Real admin UI wired into a
+  new router tree in `client/src/App.tsx`: `/admin/login` (form,
+  inline-validated), `/admin` (`AdminLayout`, gates on `GET /api/admin/me`,
+  redirects to login on 401, sidebar nav + logout) with child routes
+  `events`, `halls`, `departments`, `audit-log` — each a real list + create
+  form + (for halls/departments) an enable/disable toggle, with
+  loading/empty/error states.
+- Tests: `server/src/routes/{events,halls,departments,audit-log}.test.ts`
+  (14 new tests) + a shared `server/src/test-utils/auth.ts` helper (also
+  refactored `admin-auth.test.ts` to use it where it made sense, fixed a
+  cleanup-ordering bug the new login-audit-log FK exposed — see DECISIONS.md).
+  `client/src/pages/admin/events-admin.test.tsx` (2 tests, fetch mocked).
+  `client/src/App.test.tsx` extended to also check `/admin/login` renders
+  (App.tsx now needs a Router context to render at all, since it holds the
+  route tree).
+- Verification: `npm run lint/typecheck/test/build` green on both workspaces
+  (server: 6 test files / 18 tests; client: 2 test files / 4 tests).
+- **Manual end-to-end check** (not just mocked tests): started the real server
+  against the local docker-compose Postgres, created a throwaway AdminUser
+  directly via Prisma, and curled the full chain — login (cookie issued) →
+  create event (draft) → list admin events (entryCount present) → create hall
+  → confirm it appears in public `/api/halls` and respects `?gender=` filter
+  → confirm audit log shows login + both creates with the right admin email.
+  Cleaned up the throwaway rows and admin user afterward, killed the dev
+  server (port 4000).
+
+**State:** Admin side (auth, events, halls, departments, audit log) is fully
+functional end-to-end. Student-facing side (F08-F12, F15) and admin
+dashboard/entries table (F13/F14) are still unbuilt — Entry model exists in
+the schema but no route touches it yet.
+
+**Next step:** F08 (public events list + home page) is the natural next step,
+then F09 (entry creation — the core "post my coupon" flow).
+
+---
+
 ## 2026-12-14 — F04: admin authentication
 
 **Done:**

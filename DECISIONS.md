@@ -4,6 +4,37 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### Audit log pagination: offset-based, not cursor-based
+`GET /api/admin/audit-log` takes `?limit&offset` (default 50/0, max limit 200).
+**Why:** admin-only, low-volume, low-concurrency read; offset pagination is
+the simplest correct option and the UI doesn't need stable-cursor guarantees
+under concurrent writes. Revisit if the audit log grows large enough that
+offset pagination's performance (or page-drift under heavy concurrent writes)
+becomes a real problem — switch to a `createdAt`+`id` cursor then.
+
+### Test cleanup must delete AuditLog rows before deleting the AdminUser
+Every test file that creates a throwaway AdminUser (directly or via
+`test-utils/auth.ts`'s `createTestAdminSession`) now also logs an AuditLog row
+on login (FK `AuditLog.adminId -> AdminUser.id`, no cascade). Deleting the
+AdminUser first throws a foreign-key violation.
+**Why:** this bit us when F05-F07 added login-logging to `admin.ts` — the
+pre-existing `admin-auth.test.ts` cleanup broke because it predated the audit
+log. Fixed centrally in `test-utils/auth.ts`'s `deleteTestAdmin` (deletes the
+admin's AuditLog rows first) and copied the same fix into `admin-auth.test.ts`
+directly (it doesn't use the shared helper for its own admin).
+**How to apply:** any new test's cleanup that deletes an AdminUser must either
+use `deleteTestAdmin` from `test-utils/auth.ts`, or replicate its
+delete-AuditLog-then-AdminUser order.
+
+### Admin UI auth-gating: client-side check via GET /api/admin/me, not route guards in Express
+`AdminLayout` (client) calls `GET /api/admin/me` on mount via TanStack Query
+and redirects to `/admin/login` on a 401; it doesn't pre-render anything
+admin-only before that resolves (shows a loading state instead).
+**Why:** the actual security boundary is server-side (`adminAuth` middleware
+on every `/api/admin/*` route) — the client-side check is UX only (avoid
+flashing protected UI / redirect promptly), same split as other
+client/server validation in this project (see docs/Rules.md).
+
 ### Server tests hit the real local dev Postgres, no separate test-DB framework
 `admin-auth.test.ts` uses the Prisma client against the same docker-compose
 `db` the rest of local dev uses, cleaning up its own rows in `afterAll` rather
