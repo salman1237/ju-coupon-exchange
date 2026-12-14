@@ -17,4 +17,4 @@ COPY --from=build /app/server/dist server/dist
 COPY server/prisma server/prisma
 RUN npx --workspace server prisma generate
 EXPOSE 4000
-CMD ["sh", "-c", "npx --workspace server prisma migrate deploy && node server/dist/index.js"]
+CMD ["sh", "-c", "npx --workspace server prisma migrate deploy && npx --workspace server tsx prisma/seed.ts && node server/dist/index.js"]
