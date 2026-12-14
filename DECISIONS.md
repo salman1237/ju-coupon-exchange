@@ -18,14 +18,24 @@ dependency the spec never asked for.
 runtime" — and it avoids a runtime dependency on an external site's HTML
 structure.
 
-### Manage token: stored as a hash, looked up by a second indexed random value — TBD at F09
-Not yet decided: whether to store the token hash and do a scan, or store the
-plaintext token as an indexed unique column (acceptable since it's a
-high-entropy random secret, same class of risk as a session id). Default lean:
-store the token directly in an indexed unique `manageToken` column (not a hash)
-— it's a long random bearer secret like a session token, not a password,
-so hashing buys little and complicates lookup. **Revisit at F09 and record the
-final call here.**
+### Manage token: stored directly (indexed unique column, not hashed)
+Decided at F02 (schema): `Entry.manageToken` is a `String @unique` column,
+generated with `crypto.randomBytes(24).toString("base64url")` (32+ chars of
+entropy) at F09. Looked up directly, not hashed.
+**Why:** it's a long random bearer secret functioning like a session token
+(possession = authorization), not a password — hashing it would only protect
+against a DB-read leak, and anyone who can read the `manageToken` column from
+a DB dump can already read `phone`/`pinHash` and everything else in that row,
+so the extra hashing step doesn't meaningfully raise the bar here. Keeps
+lookup a single indexed equality query instead of a scan-and-compare.
+
+### Wanted halls: join table (`EntryWantedHall`), not a scalar array column
+`Entry.wantedHalls` is modeled as a many-to-many join table rather than a
+Postgres array of hall IDs.
+**Why:** needs a real FK to `Hall` (referential integrity, cascade delete) and
+needs to support "Any hall" (`Entry.anyHall: Boolean`) as a distinct state from
+an explicit multi-select — a scalar array can't express the FK relationship
+or make hall-side queries ("which entries want hall X") a simple join.
 
 ### CI/CD: GitHub Actions for quality gate, Dokploy for build+deploy
 GitHub repo: https://github.com/salman1237/ju-coupon-exchange (private). CI

@@ -22,8 +22,8 @@
       "fr": "FR-02",
       "behavior": "Prisma schema + migration: Hall, Department, Event, Entry, AdminUser, AuditLog models with correct relations, enums (gender, event status, entry status) and indexes (incl. partial unique on Entry(eventId, phone) where status='open').",
       "verification": "npm run prisma:migrate --workspace server -- --name init && npm run typecheck --workspace server",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "migrations 20261214090143_init + 20261214090153_partial_unique_open_entry applied locally, prisma generate + tsc --noEmit clean"
     },
     {
       "id": "F03",
