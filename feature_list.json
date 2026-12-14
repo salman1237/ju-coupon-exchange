@@ -30,8 +30,8 @@
       "fr": "FR-03",
       "behavior": "Idempotent seed script upserts halls/departments from seed-data JSON and creates one sample active Event.",
       "verification": "npm run prisma:seed --workspace server && npm run prisma:seed --workspace server",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "ran twice locally: 21 halls + 38 departments upserted both times, sample event created once then skipped on rerun"
     },
     {
       "id": "F04",
