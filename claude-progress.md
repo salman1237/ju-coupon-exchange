@@ -4,6 +4,31 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F04: admin authentication
+
+**Done:**
+- `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/me`
+  (`server/src/routes/admin.ts`). JWT (8h expiry) in an httpOnly,
+  `SameSite=Strict`, prod-only-secure cookie (`server/src/lib/jwt.ts`).
+  `server/src/middleware/adminAuth.ts` guards future `/api/admin/*` routes.
+  Login rate-limited 5/15min/IP. Invalid-credentials response doesn't reveal
+  whether the email exists.
+- `server/src/lib/bootstrapAdmin.ts`: on server start, upserts an AdminUser
+  from `ADMIN_EMAIL`/`ADMIN_PASSWORD_HASH` env if both are set (idempotent,
+  no-ops if unset — which is the current state of the prod env, so this is a
+  no-op in prod until those env vars are populated with a real bcrypt hash).
+- Tests: `server/src/routes/admin-auth.test.ts`, 4/4 passing (uses the real
+  local dev Postgres directly via Prisma, cleans up its own test AdminUser row
+  in `afterAll` — no separate test-DB framework introduced).
+- Verified: `npm run lint/typecheck/test/build --workspace server` all green.
+
+**State:** F04 passing. Admin UI (login form, protected routes) doesn't exist
+yet — that's part of F05/F06 admin panel work.
+
+**Next:** F05 — admin Events CRUD (API + UI).
+
+---
+
 ## 2026-12-14 — CI/CD pipeline + auto-deploy, live
 
 **Done:**

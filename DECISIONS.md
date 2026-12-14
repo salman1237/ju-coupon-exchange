@@ -4,6 +4,18 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### Server tests hit the real local dev Postgres, no separate test-DB framework
+`admin-auth.test.ts` uses the Prisma client against the same docker-compose
+`db` the rest of local dev uses, cleaning up its own rows in `afterAll` rather
+than spinning up a dedicated test database/container.
+**Why:** keeps the harness simple (one DB, one `docker compose up -d db`) at
+this project's scale; tests are written to be self-cleaning and
+collision-resistant (fixed test email, deleted after). Revisit if test data
+ever collides with real dev data or test suites need to run in parallel.
+**How to apply:** new route tests that touch Prisma should follow the same
+pattern — create what you need, delete it in `afterAll`/`afterEach`, don't
+assume a clean DB.
+
 ### Package management: npm workspaces, not a monorepo tool
 Two sibling apps (client, server), no need for Turborepo/Nx overhead. Root
 `package.json` with `workspaces: ["client", "server"]`.

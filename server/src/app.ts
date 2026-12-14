@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import { healthRouter } from "./routes/health.js";
+import { adminRouter } from "./routes/admin.js";
 
 export function createApp() {
   const app = express();
@@ -14,8 +16,10 @@ export function createApp() {
     })
   );
   app.use(express.json());
+  app.use(cookieParser());
 
   app.use("/api/health", healthRouter);
+  app.use("/api/admin", adminRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: { message: "Not found" } });

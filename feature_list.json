@@ -38,8 +38,8 @@
       "fr": "FR-04",
       "behavior": "POST /api/admin/login: bcrypt-checked credentials from env, JWT issued in httpOnly cookie, rate-limited; middleware/adminAuth guards /api/admin/* routes.",
       "verification": "npm run test --workspace server -- admin-auth",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "4/4 tests pass (login success/failure, /me with/without cookie, invalid input); lint+typecheck+build green"
     },
     {
       "id": "F05",
