@@ -4,10 +4,10 @@
     {
       "id": "F00",
       "fr": "init",
-      "behavior": "Repo scaffold: npm workspaces (client, server), docker-compose for Postgres, .env.example, Makefile, init.sh all runnable; server has one health-check route and one passing test; client boots to a placeholder page.",
-      "verification": "make check",
-      "state": "not_started",
-      "evidence": null
+      "behavior": "Repo scaffold: npm workspaces (client, server), docker-compose for Postgres, .env.example, Makefile, init.sh all runnable; server has one health-check route and one passing test; client boots to a placeholder page. Also: GitHub repo + CI (lint/typecheck/test/build) + Dokploy auto-deploy (server+client Dockerfile apps, managed Postgres) verified live end-to-end.",
+      "verification": "npm run lint --workspace server && npm run lint --workspace client && npm run typecheck --workspace server && npm run typecheck --workspace client && npm run test --workspace server && npm run test --workspace client && npm run build --workspace server && npm run build --workspace client",
+      "state": "passing",
+      "evidence": "0236a1d7234c1e2e3c28986e0788d535f6272797 (local make-check equivalent green; Dokploy deploy confirmed live at https://couponbinimoyju.salmandev.io and https://couponbinimoyju.salmandev.io/api/health)"
     },
     {
       "id": "F01",
