@@ -111,7 +111,9 @@ export default function EventBoard() {
         <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
           <p className="text-sm font-medium text-blue-900">Find your perfect match</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
+            <label className="sr-only" htmlFor="me-has-hall">I have</label>
             <select
+              id="me-has-hall"
               value={meHasHallId}
               onChange={(e) => setMeHasHallId(e.target.value)}
               className="rounded-md border border-blue-200 bg-white px-2 py-1.5 text-sm"
@@ -123,7 +125,9 @@ export default function EventBoard() {
                 </option>
               ))}
             </select>
+            <label className="sr-only" htmlFor="me-wants-hall">I want</label>
             <select
+              id="me-wants-hall"
               value={meWantsHallId}
               onChange={(e) => setMeWantsHallId(e.target.value)}
               className="rounded-md border border-blue-200 bg-white px-2 py-1.5 text-sm"
@@ -139,7 +143,8 @@ export default function EventBoard() {
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <select value={hasHallId} onChange={(e) => setHasHallId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
+          <label className="sr-only" htmlFor="filter-has-hall">Filter by has hall</label>
+          <select id="filter-has-hall" value={hasHallId} onChange={(e) => setHasHallId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
             <option value="">Has hall: any</option>
             {hallsQuery.data?.map((h) => (
               <option key={h.id} value={h.id}>
@@ -147,7 +152,8 @@ export default function EventBoard() {
               </option>
             ))}
           </select>
-          <select value={wantsHallId} onChange={(e) => setWantsHallId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
+          <label className="sr-only" htmlFor="filter-wants-hall">Filter by wants hall</label>
+          <select id="filter-wants-hall" value={wantsHallId} onChange={(e) => setWantsHallId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
             <option value="">Wants hall: any</option>
             {hallsQuery.data?.map((h) => (
               <option key={h.id} value={h.id}>
@@ -155,7 +161,8 @@ export default function EventBoard() {
               </option>
             ))}
           </select>
-          <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
+          <label className="sr-only" htmlFor="filter-department">Filter by department</label>
+          <select id="filter-department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
             <option value="">Department: any</option>
             {departmentsQuery.data?.map((d) => (
               <option key={d.id} value={d.id}>
@@ -163,13 +170,17 @@ export default function EventBoard() {
               </option>
             ))}
           </select>
+          <label className="sr-only" htmlFor="filter-batch">Filter by batch</label>
           <input
+            id="filter-batch"
             value={batch}
             onChange={(e) => setBatch(e.target.value)}
             placeholder="Batch"
             className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
           />
+          <label className="sr-only" htmlFor="filter-search">Search by name</label>
           <input
+            id="filter-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name"
@@ -190,7 +201,16 @@ export default function EventBoard() {
           )}
 
           {entriesQuery.isError && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">Couldn't load entries.</p>
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-red-700">Couldn't load entries.</p>
+              <button
+                type="button"
+                onClick={() => entriesQuery.refetch()}
+                className="mt-2 text-sm font-medium text-red-800 underline"
+              >
+                Try again
+              </button>
+            </div>
           )}
 
           {entriesQuery.data?.length === 0 && (

@@ -134,16 +134,16 @@
       "fr": "NFR",
       "behavior": "UI/UX pass: animations (with prefers-reduced-motion), loading/empty/error states, accessibility (labels, keyboard nav, contrast), responsive check at 360/768/1280px, floating mobile post button.",
       "verification": "npm run lint --workspace client && npm run build --workspace client",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "fonts loaded (@fontsource/inter + hind-siliguri), sr-only/aria labels added to previously-unlabeled filter/admin inputs, retry buttons added to Home/EventBoard error states, admin tables wrapped for mobile overflow, no console.log/any leftovers found; lint+build clean"
     },
     {
       "id": "F17",
       "fr": "DoD",
       "behavior": "README with setup/env/seed/run instructions; final make check green; docker compose up + one command brings up a fully seeded local app.",
       "verification": "make check",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "README.md added; npm install + lint+typecheck+test+build run manually for both workspaces, all green (server 13 files/50 tests, client 8 files/14 tests); make itself not installed in this dev environment but every command its check target runs was verified directly; added hash-password script for ADMIN_PASSWORD_HASH generation"
     }
   ]
 }

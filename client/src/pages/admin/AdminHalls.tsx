@@ -54,7 +54,9 @@ export default function AdminHalls() {
 
       <form onSubmit={handleCreate} className="flex flex-wrap gap-2 items-start">
         <div>
+          <label className="sr-only" htmlFor="new-hall-name">Hall name</label>
           <input
+            id="new-hall-name"
             value={nameEn}
             onChange={(e) => setNameEn(e.target.value)}
             placeholder="Hall name"
@@ -62,7 +64,9 @@ export default function AdminHalls() {
           />
           {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
         </div>
+        <label className="sr-only" htmlFor="new-hall-gender">Hall gender</label>
         <select
+          id="new-hall-gender"
           value={gender}
           onChange={(e) => setGender(e.target.value as Gender)}
           className="rounded-md border border-neutral-300 px-3 py-2 text-sm"
@@ -84,7 +88,8 @@ export default function AdminHalls() {
       {hallsQuery.data?.length === 0 && <p className="text-neutral-500">No halls yet.</p>}
 
       {hallsQuery.data && hallsQuery.data.length > 0 && (
-        <table className="w-full text-sm border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-sm border-collapse">
           <thead>
             <tr className="text-left text-neutral-500 border-b border-neutral-200">
               <th className="py-2 pr-4">Name</th>
@@ -100,6 +105,7 @@ export default function AdminHalls() {
                 <td className="py-2 pr-4">
                   <input
                     type="checkbox"
+                    aria-label={`Enabled: ${hall.nameEn}`}
                     checked={hall.enabled}
                     onChange={(e) => toggleMutation.mutate({ id: hall.id, enabled: e.target.checked })}
                   />
@@ -108,6 +114,7 @@ export default function AdminHalls() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

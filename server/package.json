@@ -12,7 +12,8 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "scrape:reference-data": "tsx prisma/scripts/scrape-ju-reference-data.ts"
+    "scrape:reference-data": "tsx prisma/scripts/scrape-ju-reference-data.ts",
+    "hash-password": "tsx scripts/hash-password.ts"
   },
   "dependencies": {
     "express": "^4.19.2",

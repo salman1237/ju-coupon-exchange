@@ -54,7 +54,9 @@ export default function AdminEvents() {
 
       <form onSubmit={handleCreate} className="flex flex-wrap gap-2 items-start">
         <div>
+          <label className="sr-only" htmlFor="new-event-name">Event name</label>
           <input
+            id="new-event-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Pohela Boishakh Feast 1433"
@@ -76,7 +78,8 @@ export default function AdminEvents() {
       {eventsQuery.data?.length === 0 && <p className="text-neutral-500">No events yet.</p>}
 
       {eventsQuery.data && eventsQuery.data.length > 0 && (
-        <table className="w-full text-sm border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[520px] text-sm border-collapse">
           <thead>
             <tr className="text-left text-neutral-500 border-b border-neutral-200">
               <th className="py-2 pr-4">Name</th>
@@ -93,6 +96,7 @@ export default function AdminEvents() {
                 <td className="py-2 pr-4">{event.entryCount}</td>
                 <td className="py-2 pr-4">
                   <select
+                    aria-label={`Change status for ${event.name}`}
                     value={event.status}
                     onChange={(e) =>
                       statusMutation.mutate({ id: event.id, status: e.target.value as EventStatus })
@@ -108,6 +112,7 @@ export default function AdminEvents() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

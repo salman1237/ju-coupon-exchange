@@ -57,6 +57,7 @@ export default function AdminDashboard() {
         <h1 className="text-xl font-semibold text-neutral-900">Dashboard</h1>
         {eventsQuery.data && eventsQuery.data.length > 0 && (
           <select
+            aria-label="Select event"
             value={eventId}
             onChange={(e) => setEventId(e.target.value)}
             className="rounded-md border border-neutral-300 px-3 py-2 text-sm"

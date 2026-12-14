@@ -4,6 +4,76 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F16/F17: polish pass, README, final verification — ALL 18 FEATURES PASSING
+
+**F16 (UI/UX polish) done:**
+- Fonts: added `@fontsource/inter` + `@fontsource/hind-siliguri` (self-hosted,
+  not a runtime Google Fonts dependency), imported in `client/src/main.tsx`,
+  applied via the `font-sans` class already defined in `tailwind.config.js`
+  on `<html>`.
+- Accessibility: added `<label>` (visible or `sr-only`) / `aria-label` to
+  every previously-unlabeled input/select across `EventBoard.tsx` (filter
+  controls, perfect-match pickers), `AdminEntries.tsx` (search/filters),
+  `AdminEvents.tsx` (create form, per-row status select), `AdminHalls.tsx`
+  and `AdminDepartments.tsx` (create forms, per-row enable checkboxes),
+  `AdminDashboard.tsx` (event selector). `PostCoupon`, `AdminLogin`,
+  `ManageEntry`, `ManageEntryByPhone` already had full label coverage from
+  earlier forks — audited, no changes needed there.
+- Responsive: wrapped `AdminEntries`/`AdminEvents`/`AdminHalls`/
+  `AdminDepartments` tables in `overflow-x-auto` containers (previously would
+  overflow/clip on narrow screens).
+- Error states: `Home.tsx` and `EventBoard.tsx`'s error states now have a
+  real "Try again" button (`query.refetch()`) instead of just static text.
+- Confirmed already correct from earlier forks (audited, not rebuilt): the
+  floating mobile "Post coupon" button on `EventBoard.tsx` (fixed position,
+  `aria-label`), Framer Motion entrance animations on `Home`/`EventBoard`
+  respecting `prefers-reduced-motion` via the shared `useReducedMotion` hook,
+  loading skeletons (not bare spinners) on every list view, honeypot field
+  implementation, no `console.log`/stray `console.error`/loose `any` types
+  anywhere in `client/src`.
+- Toast system: deliberately NOT added — every action already has real,
+  visible feedback (query-invalidation re-render, inline errors, explicit
+  button-state change). See DECISIONS.md for the reasoning.
+
+**F17 (README + final check) done:**
+- Added `README.md` (setup, env vars, seeding, admin access, project
+  structure, deployment notes).
+- Added `server/scripts/hash-password.ts` + `npm run hash-password` — closes
+  a real gap (there was no way to generate `ADMIN_PASSWORD_HASH` without
+  hand-writing a script).
+- Full verification run fresh: `npm install` (root), lint/typecheck/test/
+  build for both workspaces — all green (server: 13 files / 50 tests;
+  client: 8 files / 14 tests). `make` itself isn't installed in this dev
+  environment, so the Makefile's `check` target couldn't be run literally —
+  every command it chains was run directly instead and confirmed passing.
+- Manual smoke test: started the real server process locally, curled
+  `/api/health` and `/api/events` — both 200, clean log output, no errors.
+
+**Final state: all 18 `feature_list.json` items (F00–F17) are `passing`.**
+The full product spec is built, tested, and deployed at
+https://couponbinimoyju.salmandev.io.
+
+**Honest gaps / what a future session should know:**
+- No real browser was used for F16 — responsive/visual review was done by
+  reading Tailwind classes, not by actually rendering at 360/768/1280px in a
+  browser. Worth an actual manual pass (or Playwright) before calling the
+  responsive requirement fully proven, not just reasoned-through.
+- Admin dashboard charts are hand-rolled CSS bars (deliberate, per
+  DECISIONS.md — no charting dependency) — fine functionally, but visually
+  basic; could be refined further if the user wants a more polished look.
+- `ADMIN_PASSWORD_HASH` is still empty in the production Dokploy env (no real
+  admin account exists in prod yet) — an operator needs to run
+  `npm run hash-password` and set it before `/admin` is usable in production.
+- No E2E/Playwright test suite — verification has been unit/integration
+  (Vitest+Supertest/RTL) plus manual curl-based checks at each phase, per the
+  harness's 3-layer verification model. Layer 3 (full browser E2E) was never
+  automated.
+- CSV export, admin dashboard aggregation, and perfect-match logic were each
+  manually hand-verified against known inserted data at least once (see
+  earlier entries in this log) but don't have a standing E2E regression test.
+
+---
+
 ## 2026-12-14 — Production incident: crash loop + duplicate seed data (resolved)
 
 **What happened:** after F02-F14 were pushed and auto-deployed in quick

@@ -85,13 +85,17 @@ export default function AdminEntries() {
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="admin-entries-search">Search name, phone, or batch</label>
         <input
+          id="admin-entries-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search name, phone, batch…"
           className="rounded-md border border-neutral-300 px-3 py-2 text-sm w-56"
         />
+        <label className="sr-only" htmlFor="admin-entries-event">Filter by event</label>
         <select
+          id="admin-entries-event"
           value={eventId}
           onChange={(e) => setEventId(e.target.value)}
           className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
@@ -103,7 +107,9 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
+        <label className="sr-only" htmlFor="admin-entries-hall">Filter by hall</label>
         <select
+          id="admin-entries-hall"
           value={hallId}
           onChange={(e) => setHallId(e.target.value)}
           className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
@@ -115,7 +121,9 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
+        <label className="sr-only" htmlFor="admin-entries-department">Filter by department</label>
         <select
+          id="admin-entries-department"
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
           className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
@@ -127,7 +135,9 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
+        <label className="sr-only" htmlFor="admin-entries-status">Filter by status</label>
         <select
+          id="admin-entries-status"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
@@ -144,7 +154,8 @@ export default function AdminEntries() {
       {entriesQuery.data?.entries.length === 0 && <p className="text-neutral-500">No entries match these filters.</p>}
 
       {entriesQuery.data && entriesQuery.data.entries.length > 0 && (
-        <table className="w-full text-sm border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm border-collapse">
           <thead>
             <tr className="text-left text-neutral-500 border-b border-neutral-200">
               <th className="py-2 pr-4">Name</th>
@@ -186,6 +197,7 @@ export default function AdminEntries() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

@@ -39,9 +39,16 @@ export default function Home() {
           )}
 
           {eventsQuery.isError && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-              Couldn't load events. Please try again.
-            </p>
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-red-700">Couldn't load events.</p>
+              <button
+                type="button"
+                onClick={() => eventsQuery.refetch()}
+                className="mt-2 text-sm font-medium text-red-800 underline"
+              >
+                Try again
+              </button>
+            </div>
           )}
 
           {eventsQuery.data?.length === 0 && (

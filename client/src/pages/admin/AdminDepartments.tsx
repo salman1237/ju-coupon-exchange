@@ -50,7 +50,9 @@ export default function AdminDepartments() {
 
       <form onSubmit={handleCreate} className="flex flex-wrap gap-2 items-start">
         <div>
+          <label className="sr-only" htmlFor="new-department-name">Department name</label>
           <input
+            id="new-department-name"
             value={nameEn}
             onChange={(e) => setNameEn(e.target.value)}
             placeholder="Department name"
@@ -72,7 +74,8 @@ export default function AdminDepartments() {
       {departmentsQuery.data?.length === 0 && <p className="text-neutral-500">No departments yet.</p>}
 
       {departmentsQuery.data && departmentsQuery.data.length > 0 && (
-        <table className="w-full text-sm border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[320px] text-sm border-collapse">
           <thead>
             <tr className="text-left text-neutral-500 border-b border-neutral-200">
               <th className="py-2 pr-4">Name</th>
@@ -86,6 +89,7 @@ export default function AdminDepartments() {
                 <td className="py-2 pr-4">
                   <input
                     type="checkbox"
+                    aria-label={`Enabled: ${dept.nameEn}`}
                     checked={dept.enabled}
                     onChange={(e) => toggleMutation.mutate({ id: dept.id, enabled: e.target.checked })}
                   />
@@ -94,6 +98,7 @@ export default function AdminDepartments() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

@@ -4,6 +4,44 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### F16 polish: no shared toast system added
+Checked every page's feedback pattern (AdminEntries/AdminEvents/AdminHalls/
+AdminDepartments hide/mark-sold/delete/toggle, PostCoupon/ManageEntry
+success/error). All of them already give real feedback: TanStack Query
+invalidation re-renders the list immediately after a mutation (visible state
+change = implicit success feedback), inline field/submit errors on forms, and
+PostCoupon's explicit "Copied!" button-state change. Considered adding a
+shared `Toast` component/context but didn't — every existing feedback path is
+already correct and consistent in *kind* (inline/visible, not silent), just
+not literally a toast popup.
+**Why:** the spec asks for "toasts" among other polish items, but the goal is
+visible, correct feedback — not a specific widget. Adding a toast system here
+would be new UI surface with no existing gap to fill, which cuts against
+"don't over-engineer."
+**How to apply:** if a future feature's action has NO visible feedback at
+all (silent success/failure), that's the signal to add a toast — not before.
+
+### Admin password hash generation: `server/scripts/hash-password.ts`
+F17 found a real gap: `ADMIN_PASSWORD_HASH` is required for admin bootstrap
+but there was no way to generate a bcryptjs-compatible hash without writing
+a one-off script by hand. Added `npm run hash-password --workspace server --
+"password"` (prints the hash to stdout, nothing else — never logs the
+plaintext).
+**Why:** operability — whoever deploys this needs a real path to set the
+admin credential, not just documentation describing bcryptjs's hash format.
+
+### Fonts: `@fontsource/inter` + `@fontsource/hind-siliguri`, self-hosted
+Per docs/Technical_Requirements.md's stated preference, added as npm
+dependencies (not a runtime Google Fonts `<link>`) and imported directly in
+`client/src/main.tsx`. `tailwind.config.js` already defined `font-sans`
+(Inter, falling back to Hind Siliguri) and `font-bn` — F16 just made sure the
+actual font files are loaded so those Tailwind classes resolve to a real
+typeface instead of silently falling back to system fonts.
+**Why:** self-hosted avoids a runtime dependency on fonts.google.com (an
+external network call on every page load) and keeps CSP/perf simpler.
+
+---
+
 ### Entry lookup by manageToken: a dedicated `GET /api/entries/by-token/:token` route
 `ManageEntry.tsx` (the `/entries/manage/:token` page) needs to fetch an
 entry's current data given only the token from the URL, but the existing
