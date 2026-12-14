@@ -94,16 +94,16 @@
       "fr": "FR-16,FR-17",
       "behavior": "POST /api/entries/:id/mark-sold (via manage token or phone+PIN), sold entries hidden by default with a board toggle to show them, rate-limited.",
       "verification": "npm run test --workspace server -- entries-mark-sold",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "entries-mark-sold.test.ts 4/4 pass (manageToken, phone+pin, wrong proof 403, closed event 409); manual E2E: created entry, marked sold, confirmed excluded from default list and present with includeSold=true, status sold"
     },
     {
       "id": "F12",
       "fr": "FR-18,FR-19",
       "behavior": "PATCH/DELETE /api/entries/:id (via manage token or phone+PIN) + ManageEntry client page for edit/delete.",
       "verification": "npm run test --workspace server -- entries-edit-delete && npm run test --workspace client -- manage-entry",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "entries-edit-delete.test.ts 7/7 pass (edit, gender-mismatch rejection, wrong-proof 403, closed-event 409, delete, delete wrong-proof/closed); client manage-entry.test.tsx 3/3 pass; manual curl: delete via phone+pin confirmed working on both open and sold entries"
     },
     {
       "id": "F13",
@@ -126,8 +126,8 @@
       "fr": "FR-22,FR-23",
       "behavior": "Closed events read-only everywhere on student side (no create/edit/mark-sold accepted server-side even if attempted directly).",
       "verification": "npm run test --workspace server -- closed-event-guards",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "closed-event-guards.test.ts 4/4 pass: create, mark-sold, edit, delete all reject (409) against a closed event"
     },
     {
       "id": "F16",

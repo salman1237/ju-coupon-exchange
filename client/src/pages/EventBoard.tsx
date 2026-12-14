@@ -98,9 +98,14 @@ export default function EventBoard() {
   return (
     <main className="min-h-screen bg-neutral-50 px-4 pb-28 pt-8">
       <div className="mx-auto max-w-2xl">
-        <Link to="/" className="text-sm text-neutral-500 hover:underline">
-          &larr; All events
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" className="text-sm text-neutral-500 hover:underline">
+            &larr; All events
+          </Link>
+          <Link to={`/events/${eventId}/manage`} className="text-sm text-neutral-500 hover:underline">
+            Manage my entry
+          </Link>
+        </div>
         <h1 className="mt-2 text-xl font-bold text-neutral-900">{event?.name ?? "Coupon board"}</h1>
 
         <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">

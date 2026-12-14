@@ -4,6 +4,89 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F11/F12/F15: mark sold, edit/delete, closed-event guards
+
+**Done:**
+- `entryService.ts`: `resolveOwnedEntry(entryId, proof)` — single shared ownership
+  check (manageToken exact match OR phone+bcrypt-compare-pin), also loads the
+  parent event's status so every mutation enforces the closed-event guard via
+  one `assertEventOpenForMutation()` helper. Used by `markEntrySold`,
+  `updateEntry`, `deleteEntry`. `updateEntry` re-validates wanted-hall gender
+  match against the (possibly newly chosen) hasHallId, same rule as create.
+  `findOwnOpenEntry(eventId, phone, pin)` — the phone+PIN alternate lookup
+  (see DECISIONS.md), never returns/exposes the manageToken.
+- New routes on `entriesRouter`/`entriesForEventRouter`
+  (`server/src/routes/entries.ts`):
+  - `GET /api/entries/by-token/:token` — public DTO lookup by manageToken
+    (registered *before* `GET /api/entries/:id` so it isn't shadowed).
+  - `POST /api/entries/:id/mark-sold` — body `{manageToken}` or `{phone,pin}`.
+  - `PATCH /api/entries/:id` — ownership proof + partial editable fields
+    (name, batch, departmentId, hasHallId, wantedHallIds/anyHall, note). Phone
+    and PIN are NOT editable through this endpoint.
+  - `DELETE /api/entries/:id` — ownership proof, hard delete (cascades
+    EntryWantedHall). `client/src/lib/api.ts`'s `delete()` now accepts an
+    optional body to carry the proof.
+  - `POST /api/events/:eventId/entries/find-mine` — body `{phone,pin}`,
+    returns the public DTO of the caller's own open entry for that event (no
+    manageToken ever exposed over this path). Rate-limited 10/10min/IP, same
+    as mark-sold/edit/delete.
+  - Closed-event rejection status: **409** (consistent with create's existing
+    409 for non-active events), not 403 — ownership failures are 403, business
+    state failures are 409.
+- Frontend: `client/src/pages/ManageEntry.tsx` at `/entries/manage/:token` —
+  fetches via `by-token`, shows mark-sold/edit/delete with confirm dialogs and
+  an inline edit form (own hall change re-filters wanted-hall options by
+  gender, same as PostCoupon). `client/src/pages/ManageEntryByPhone.tsx` at
+  `/events/:id/manage` — the "lost my link" path: phone+PIN form →
+  `find-mine` → same mark-sold/delete actions using phone+pin as proof
+  (no edit form here, keep it minimal — edit via phone+pin wasn't requested
+  and the manage-link path already covers it). Linked from
+  `EventBoard.tsx`'s header ("Manage my entry").
+- Tests: `entries-mark-sold.test.ts` (4), `entries-edit-delete.test.ts` (7),
+  `closed-event-guards.test.ts` (4, the one feature_list.json's F15
+  verification runs — covers create/mark-sold/edit/delete all rejecting
+  against a closed event), `manage-entry.test.tsx` (3, mocked fetch).
+
+**Verification run and passed:**
+- `npm run test --workspace server -- entries-mark-sold` → 4/4
+- `npm run test --workspace server -- entries-edit-delete` → 7/7
+- `npm run test --workspace server -- closed-event-guards` → 4/4
+- `npm run test --workspace client -- manage-entry` → 3/3
+- Full suites: server 11 files/43 tests, client 6 files/12 tests — all green
+- `npm run lint`/`typecheck`/`build`, both workspaces — clean
+
+**Manual E2E check (real local Postgres, real server process):** created an
+entry against the seeded sample event via curl, confirmed wrong manageToken on
+mark-sold → 403, correct token → 200 status=sold, confirmed it then disappears
+from the default `GET .../entries` list and reappears with `includeSold=true`
+showing `status:"sold"`. Also deleted both open and already-sold entries via
+phone+pin through the real DELETE endpoint. All throwaway data cleaned up via
+the API itself, dev server process stopped afterward.
+
+**Bug found and the cause identified (not a product bug):** a transient 500
+on DELETE turned out to be caused by two server processes simultaneously bound
+to port 4000 (a stale orphaned `tsx watch` from an earlier session), not an
+application defect — confirmed by killing the stale process and cleanly
+reproducing the same delete against a sold entry, which returned 204 with no
+errors in the server log. Worth remembering: always check
+`netstat -ano | grep :4000` (or equivalent) before trusting a one-off 500
+during manual testing in this environment.
+
+**State:** F11, F12, F15 passing. Route list for entry ownership actions (full,
+for F13/F14 admin work and F16 polish):
+`POST /api/events/:eventId/entries` (create), `GET /api/events/:eventId/entries`
+(list, filters: hasHallId/wantsHallId/departmentId/batch/q/includeSold,
+meHasHallId+meWantsHallId → isPerfectMatch), `GET /api/entries/:id`,
+`GET /api/entries/by-token/:token`, `POST /api/entries/:id/mark-sold`,
+`PATCH /api/entries/:id`, `DELETE /api/entries/:id`,
+`POST /api/events/:eventId/entries/find-mine`.
+
+**Next step:** F13 (admin dashboard) + F14 (admin entries table/CSV export) —
+both need the Entry model wired into admin-side routes/reads, which now
+exists. Then F16 (UI/UX polish pass) and F17 (README + final `make check`).
+
+---
+
 ## 2026-12-14 — F08/F09/F10: student home, post-coupon, event board (core public flow)
 
 **Done:**

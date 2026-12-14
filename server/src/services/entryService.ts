@@ -187,3 +187,134 @@ export async function getEntryById(id: string) {
   if (!entry) return null;
   return toPublicDto(entry);
 }
+
+export async function getEntryByToken(manageToken: string) {
+  const entry = await prisma.entry.findUnique({ where: { manageToken }, select: entrySelect });
+  if (!entry) return null;
+  return toPublicDto(entry);
+}
+
+export type OwnershipProof = { manageToken?: string; phone?: string; pin?: string };
+
+// Resolves ownership of an entry via manageToken (bearer secret, exact match) OR
+// phone+pin (bcrypt-compared against pinHash). Also loads the parent event's status
+// so callers can enforce the closed-event guard (FR-22) without a second query.
+async function resolveOwnedEntry(entryId: string, proof: OwnershipProof) {
+  const entry = await prisma.entry.findUnique({
+    where: { id: entryId },
+    include: { event: { select: { status: true } } },
+  });
+  if (!entry) throw new EntryServiceError(404, "Entry not found");
+
+  let owns = false;
+  if (proof.manageToken) {
+    owns = entry.manageToken === proof.manageToken;
+  } else if (proof.phone && proof.pin) {
+    owns = entry.phone === proof.phone && (await bcrypt.compare(proof.pin, entry.pinHash));
+  }
+  if (!owns) throw new EntryServiceError(403, "Could not verify ownership of this entry");
+
+  return entry;
+}
+
+function assertEventOpenForMutation(eventStatus: string) {
+  if (eventStatus !== "active") {
+    throw new EntryServiceError(409, "This event is closed and its entries are read-only");
+  }
+}
+
+export async function markEntrySold(entryId: string, proof: OwnershipProof) {
+  const entry = await resolveOwnedEntry(entryId, proof);
+  assertEventOpenForMutation(entry.event.status);
+
+  const updated = await prisma.entry.update({
+    where: { id: entryId },
+    data: { status: "sold" },
+    select: entrySelect,
+  });
+  return toPublicDto(updated);
+}
+
+export type UpdateEntryInput = OwnershipProof & {
+  name?: string;
+  batch?: string;
+  departmentId?: string;
+  hasHallId?: string;
+  wantedHallIds?: string[];
+  anyHall?: boolean;
+  note?: string;
+};
+
+export async function updateEntry(entryId: string, input: UpdateEntryInput) {
+  const entry = await resolveOwnedEntry(entryId, input);
+  assertEventOpenForMutation(entry.event.status);
+
+  const nextHasHallId = input.hasHallId ?? entry.hasHallId;
+  const hasHall = await prisma.hall.findUnique({ where: { id: nextHasHallId } });
+  if (!hasHall || !hasHall.enabled) throw new EntryServiceError(400, "Invalid hall", { hasHallId: ["Invalid hall"] });
+
+  if (input.departmentId) {
+    const department = await prisma.department.findUnique({ where: { id: input.departmentId } });
+    if (!department || !department.enabled) {
+      throw new EntryServiceError(400, "Invalid department", { departmentId: ["Invalid department"] });
+    }
+  }
+
+  const nextAnyHall = input.anyHall ?? (input.wantedHallIds ? false : entry.anyHall);
+  let nextWantedHallIds: string[] | undefined;
+  if (!nextAnyHall && input.wantedHallIds) {
+    if (input.wantedHallIds.length === 0) {
+      throw new EntryServiceError(400, "Select at least one wanted hall or choose Any hall", {
+        wantedHallIds: ["Select at least one wanted hall or choose Any hall"],
+      });
+    }
+    const wantedHalls = await prisma.hall.findMany({ where: { id: { in: input.wantedHallIds } } });
+    const validIds = new Set(wantedHalls.filter((h) => h.enabled && h.gender === hasHall.gender).map((h) => h.id));
+    const invalid = input.wantedHallIds.filter((id) => !validIds.has(id));
+    if (invalid.length > 0) {
+      throw new EntryServiceError(400, "Wanted halls must be the same gender as your own hall", {
+        wantedHallIds: ["Wanted halls must be the same gender as your own hall"],
+      });
+    }
+    nextWantedHallIds = input.wantedHallIds;
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (nextWantedHallIds || nextAnyHall) {
+      await tx.entryWantedHall.deleteMany({ where: { entryId } });
+    }
+    return tx.entry.update({
+      where: { id: entryId },
+      data: {
+        name: input.name,
+        batch: input.batch,
+        departmentId: input.departmentId,
+        hasHallId: input.hasHallId,
+        anyHall: input.anyHall,
+        note: input.note,
+        ...(nextWantedHallIds ? { wantedHalls: { create: nextWantedHallIds.map((hallId) => ({ hallId })) } } : {}),
+      },
+      select: entrySelect,
+    });
+  });
+
+  return toPublicDto(updated);
+}
+
+// Alternate manage path for students who lost their manage link: looks up their own OPEN
+// entry for an event by phone+pin and returns the public DTO (never the manageToken) — the
+// client then drives mark-sold/edit/delete using phone+pin as the ownership proof directly,
+// without the manageToken ever being exposed over this path. See DECISIONS.md.
+export async function findOwnOpenEntry(eventId: string, phone: string, pin: string) {
+  const entry = await prisma.entry.findFirst({ where: { eventId, phone, status: "open" } });
+  if (!entry || !(await bcrypt.compare(pin, entry.pinHash))) {
+    throw new EntryServiceError(403, "No open entry found for that phone number and PIN");
+  }
+  return getEntryById(entry.id);
+}
+
+export async function deleteEntry(entryId: string, proof: OwnershipProof) {
+  const entry = await resolveOwnedEntry(entryId, proof);
+  assertEventOpenForMutation(entry.event.status);
+  await prisma.entry.delete({ where: { id: entryId } });
+}

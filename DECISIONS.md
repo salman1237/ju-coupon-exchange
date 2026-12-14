@@ -4,6 +4,44 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### Entry lookup by manageToken: a dedicated `GET /api/entries/by-token/:token` route
+`ManageEntry.tsx` (the `/entries/manage/:token` page) needs to fetch an
+entry's current data given only the token from the URL, but the existing
+`GET /api/entries/:id` takes a Prisma id, not the token.
+**Why:** the manageToken is already a high-entropy bearer secret (same trust
+level as the id itself once you have the id) — looking an entry up by it
+carries no additional risk beyond what `GET /api/entries/:id` already has, so
+a dedicated indexed `findUnique({where:{manageToken}})` route is simpler than
+threading the token through a lookup-by-id round trip. Registered before
+`GET /api/entries/:id` in `entries.ts` so `/by-token/:token` isn't swallowed
+by the `:id` param route.
+
+### Closed-event mutation rejection uses 409, ownership failure uses 403
+Every entry-mutating endpoint (create, mark-sold, edit, delete) returns 409
+when the parent event isn't `active` (consistent with create's existing 409
+for this case from F09), and 403 when the manageToken/phone+pin proof doesn't
+match the entry's owner.
+**Why:** keeps the two failure classes distinguishable by status code alone —
+409 is "this is a state/business-rule conflict, nothing wrong with who you
+are," 403 is "we don't believe you own this." A client can retry/redirect
+differently (403 → re-prompt for the PIN; 409 → explain the event closed).
+
+### Phone+PIN alternate manage path never exposes the manageToken
+`POST /api/events/:eventId/entries/find-mine` (body `{phone,pin}`) returns
+the entry's public DTO on success, not its manageToken. `ManageEntryByPhone.tsx`
+then drives mark-sold/delete by sending `{phone,pin}` directly to those
+endpoints each time (not by switching to the token-based flow).
+**Why:** the whole point of this alternate path is "I lost my manage link" —
+handing back the manageToken here would just recreate the same durable
+bearer-secret-in-the-URL risk the student is trying to avoid by not reusing
+links; phone+pin re-verification per action is slightly more friction but
+keeps the secret ephemeral (never stored/displayed, only ever sent and
+compared server-side).
+**How to apply:** this path intentionally doesn't offer editing (only
+mark-sold/delete) — editing reuses PostCoupon-style multi-field forms that
+weren't worth duplicating for this secondary path; a student who needs to
+edit should use their manage link.
+
 ### Perfect-match UX: a standalone "I have / I want" picker on the board, not tied to a posted entry
 `EventBoard.tsx` has its own "I have: [hall] — I want: [hall]" selects at the
 top, independent of whether the viewer has posted an entry. The choice is

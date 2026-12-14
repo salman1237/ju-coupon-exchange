@@ -1,7 +1,17 @@
 import { Router, type Request } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { createEntry, listEntries, getEntryById, EntryServiceError } from "../services/entryService.js";
+import {
+  createEntry,
+  listEntries,
+  getEntryById,
+  getEntryByToken,
+  markEntrySold,
+  updateEntry,
+  deleteEntry,
+  findOwnOpenEntry,
+  EntryServiceError,
+} from "../services/entryService.js";
 
 type EventParams = { eventId: string };
 
@@ -73,6 +83,37 @@ const listQuerySchema = z.object({
   meWantsHallId: z.string().optional(),
 });
 
+const findMineLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: "Too many attempts, try again later" } },
+});
+
+const findMineSchema = z.object({
+  phone: z.string().regex(PHONE_REGEX),
+  pin: z.string().regex(/^\d{4,6}$/),
+});
+
+entriesForEventRouter.post("/find-mine", findMineLimiter, async (req: Request<EventParams>, res, next) => {
+  try {
+    const parsed = findMineSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: "Invalid input" } });
+      return;
+    }
+    const entry = await findOwnOpenEntry(req.params.eventId, parsed.data.phone, parsed.data.pin);
+    res.json(entry);
+  } catch (err) {
+    if (err instanceof EntryServiceError) {
+      res.status(err.status).json({ error: { message: err.message } });
+      return;
+    }
+    next(err);
+  }
+});
+
 entriesForEventRouter.get("/", async (req: Request<EventParams>, res, next) => {
   try {
     const parsed = listQuerySchema.safeParse(req.query);
@@ -82,6 +123,62 @@ entriesForEventRouter.get("/", async (req: Request<EventParams>, res, next) => {
     }
     const entries = await listEntries({ eventId: req.params.eventId, ...parsed.data });
     res.json(entries);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const mutationLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: "Too many requests, try again later" } },
+});
+
+const ownershipSchema = z
+  .object({
+    manageToken: z.string().optional(),
+    phone: z.string().optional(),
+    pin: z.string().optional(),
+  })
+  .refine((v) => Boolean(v.manageToken) || Boolean(v.phone && v.pin), {
+    message: "Provide manageToken, or phone and pin",
+  });
+
+const updateEntrySchema = z
+  .object({
+    manageToken: z.string().optional(),
+    phone: z.string().optional(),
+    pin: z.string().optional(),
+    name: z.string().min(1).optional(),
+    batch: z.string().min(1).optional(),
+    departmentId: z.string().min(1).optional(),
+    hasHallId: z.string().min(1).optional(),
+    wantedHallIds: z.array(z.string()).optional(),
+    anyHall: z.boolean().optional(),
+    note: z.string().optional(),
+  })
+  .refine((v) => Boolean(v.manageToken) || Boolean(v.phone && v.pin), {
+    message: "Provide manageToken, or phone and pin",
+  });
+
+function handleEntryServiceError(err: unknown, res: import("express").Response, next: (e?: unknown) => void) {
+  if (err instanceof EntryServiceError) {
+    res.status(err.status).json({ error: { message: err.message, fields: err.fields } });
+    return;
+  }
+  next(err);
+}
+
+entriesRouter.get("/by-token/:token", async (req, res, next) => {
+  try {
+    const entry = await getEntryByToken(req.params.token);
+    if (!entry) {
+      res.status(404).json({ error: { message: "Entry not found" } });
+      return;
+    }
+    res.json(entry);
   } catch (err) {
     next(err);
   }
@@ -97,5 +194,47 @@ entriesRouter.get("/:id", async (req, res, next) => {
     res.json(entry);
   } catch (err) {
     next(err);
+  }
+});
+
+entriesRouter.post("/:id/mark-sold", mutationLimiter, async (req, res, next) => {
+  try {
+    const parsed = ownershipSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: "Invalid input" } });
+      return;
+    }
+    const entry = await markEntrySold(req.params.id, parsed.data);
+    res.json(entry);
+  } catch (err) {
+    handleEntryServiceError(err, res, next);
+  }
+});
+
+entriesRouter.patch("/:id", mutationLimiter, async (req, res, next) => {
+  try {
+    const parsed = updateEntrySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: "Invalid input", fields: parsed.error.flatten().fieldErrors } });
+      return;
+    }
+    const entry = await updateEntry(req.params.id, parsed.data);
+    res.json(entry);
+  } catch (err) {
+    handleEntryServiceError(err, res, next);
+  }
+});
+
+entriesRouter.delete("/:id", mutationLimiter, async (req, res, next) => {
+  try {
+    const parsed = ownershipSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { message: "Invalid input" } });
+      return;
+    }
+    await deleteEntry(req.params.id, parsed.data);
+    res.status(204).send();
+  } catch (err) {
+    handleEntryServiceError(err, res, next);
   }
 });

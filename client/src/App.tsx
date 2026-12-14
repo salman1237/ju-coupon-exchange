@@ -8,6 +8,8 @@ import AdminAuditLog from "./pages/admin/AdminAuditLog";
 import Home from "./pages/Home";
 import EventBoard from "./pages/EventBoard";
 import PostCoupon from "./pages/PostCoupon";
+import ManageEntry from "./pages/ManageEntry";
+import ManageEntryByPhone from "./pages/ManageEntryByPhone";
 
 export default function App() {
   return (
@@ -15,6 +17,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/events/:id" element={<EventBoard />} />
       <Route path="/events/:id/post" element={<PostCoupon />} />
+      <Route path="/events/:id/manage" element={<ManageEntryByPhone />} />
+      <Route path="/entries/manage/:token" element={<ManageEntry />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route path="events" element={<AdminEvents />} />
