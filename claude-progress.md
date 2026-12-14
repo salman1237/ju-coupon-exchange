@@ -4,6 +4,24 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — Production admin account bootstrapped
+
+F17's report flagged that `ADMIN_PASSWORD_HASH` was still empty in production
+— no real admin account existed, so `/admin` was unreachable live even though
+every feature was "passing". Closed this gap: generated a password with
+`npm run hash-password --workspace server`, set `ADMIN_EMAIL` /
+`ADMIN_PASSWORD_HASH` on the `coupon-server` Dokploy app via its API, and
+redeployed (bootstrapAdmin runs on container start and upserts the AdminUser
+from those env vars). Verified live: `POST /api/admin/login` against
+production returns 200 with a correctly-scoped cookie
+(`HttpOnly; Secure; SameSite=Strict`). Credentials handed to the user directly
+in chat (not committed anywhere) since they own this infrastructure.
+
+This was done via the Dokploy API/VPS directly, not a code change — no new
+commit for this step.
+
+---
+
 ## 2026-12-14 — F16/F17: polish pass, README, final verification — ALL 18 FEATURES PASSING
 
 **F16 (UI/UX polish) done:**
