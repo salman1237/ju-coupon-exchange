@@ -4,6 +4,42 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — Production incident: crash loop + duplicate seed data (resolved)
+
+**What happened:** after F02-F14 were pushed and auto-deployed in quick
+succession, a routine health check caught the live site returning 502. Every
+Dokploy deployment status showed "done" (build succeeded), but the container
+was actually crash-looping at runtime — Dokploy's "done" only reflects the
+build step, not runtime health, so this went unnoticed through ~8 deploys
+until a manual `curl https://couponbinimoyju.salmandev.io/api/health` caught
+it.
+
+**Root causes found and fixed (both in server/Dockerfile):**
+1. `node:20-alpine` has no OpenSSL; Prisma's engine binaries need it and
+   crashed with a non-JSON error on startup. Fixed: `apk add --no-cache
+   openssl` in both build and runtime stages.
+2. The container CMD ran `prisma/seed.ts` on every start, so rolling-deploy
+   replicas raced on the sample event's find-then-create (not protected by a
+   unique constraint) and created a duplicate "Pohela Boishakh Feast 1433"
+   event in prod. Fixed: removed seed.ts from the CMD entirely — only
+   `prisma migrate deploy` runs automatically now (safe, advisory-locked).
+   Seeding is a manual/one-time step going forward.
+
+**Cleanup:** deleted the duplicate event directly via `psql` on the VPS
+(confirmed zero Entry rows referenced it first). Verified fix: health check
+200, `/api/events` shows exactly one sample event, swarm service stable at
+1/1 replicas (was crash-looping at 0/1 before the fix).
+
+Full writeup in DECISIONS.md (two entries: the OpenSSL fix and the seed-race
+fix). Commits: `434c807` (openssl), `c454861` (seed-on-start removal).
+
+**Lesson for future deploys:** `make check` passing locally does NOT prove
+the container image runs correctly in production — it never exercises the
+Alpine runtime. Always curl the live health endpoint after a Dockerfile
+change, don't just trust Dokploy's "done" status.
+
+---
+
 ## 2026-12-14 — F13/F14: admin dashboard, admin entries table + CSV export
 
 **Done:**
