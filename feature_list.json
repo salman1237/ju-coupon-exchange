@@ -14,8 +14,8 @@
       "fr": "FR-01",
       "behavior": "One-time scraper (server/prisma/scripts/scrape-ju-reference-data.ts) pulls halls (name EN/BN, gender) and departments/institutes from https://juniv.edu into server/prisma/seed-data/halls.json and departments.json with sourceUrl + fetchedAt.",
       "verification": "npm run scrape:reference-data --workspace server -- --dry-run && test -s server/prisma/seed-data/halls.json && test -s server/prisma/seed-data/departments.json",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "dry-run: 21 halls (11 male/10 female), 38 departments/institutes; sources cross-validated (juniv.edu live site + Wikipedia body text), see seed-data JSON provenance fields and scraper header comment"
     },
     {
       "id": "F02",

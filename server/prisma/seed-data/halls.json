@@ -1,0 +1,28 @@
+{
+  "sourceUrl": "https://www.juniv.edu (Accommodations menu, hall pages, https://www.juniv.edu/facility/134) cross-validated against https://en.wikipedia.org/wiki/Jahangirnagar_University (Student life > Halls/dorms section)",
+  "fetchedAt": "2026-12-14T09:00:00Z",
+  "note": "Jahangirnagar University's own site lists its 21 current halls (names/slugs) in the homepage 'Accommodations' menu but states gender for only 3 of them directly on their individual pages (Nawab Faizunnesa Hall, Begum Sufia Kamal Hall, Nawab Salimullah Hall) plus a secondary page (/facility/134) covering 13 of the 21 under an older name set. The full 11-male/10-female split below was cross-validated against Wikipedia's Jahangirnagar University article body text (not its outdated navbox), which lists the identical 21 hall names split 11 male / 10 female and agrees with every site-confirmed gender. Names below are the CURRENT names/slugs from the live site, not from training-data memory.",
+  "items": [
+    { "nameEn": "Al Beruni Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "A F M Kamaluddin Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Jahanara Imam Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Nawab Faizunnesa Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Pritilata Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Sher-e-Bangla A. K. Fazlul Haq Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Begum Khaleda Zia Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Maulana Bhashani Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Mir Mosharraf Hossain Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Shaheed Salam-Barkat Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Shaheed Rafiq-Jabbar Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "July 24 Jagoroni Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Shaheed Felani Khatun Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Bishwakabi Rabindranath Tagore Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Begum Sufia Kamal Hall", "nameBn": "বেগম সুফিয়া কামাল হল", "gender": "female" },
+    { "nameEn": "Rokeya Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Fazilatunnesa Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Bir Protik Taramon Bibi Hall", "nameBn": null, "gender": "female" },
+    { "nameEn": "Shaheed Tajuddin Ahmad Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Nawab Salimullah Hall", "nameBn": null, "gender": "male" },
+    { "nameEn": "Jatiya Kabi Kazi Nazrul Islam Hall", "nameBn": null, "gender": "male" }
+  ]
+}
