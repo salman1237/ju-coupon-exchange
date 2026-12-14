@@ -110,16 +110,16 @@
       "fr": "FR-20",
       "behavior": "Admin dashboard: per-event total/open/sold counts, entries-per-hall chart, most-wanted halls, recent activity feed.",
       "verification": "npm run test --workspace server -- admin-dashboard && npm run test --workspace client -- admin-dashboard",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "2 server tests + 1 client test pass; manual E2E against real Postgres confirmed exact totals (2/2/0), per-hall and most-wanted-hall aggregation, anyHallCount"
     },
     {
       "id": "F14",
       "fr": "FR-21",
       "behavior": "Admin entries table: search/filter, view/hide/delete/mark-sold, CSV export.",
       "verification": "npm run test --workspace server -- admin-entries-export && npm run test --workspace client -- admin-entries-table",
-      "state": "not_started",
-      "evidence": null
+      "state": "passing",
+      "evidence": "5 server tests + 1 client test pass; manual E2E confirmed CSV row count/content and admin hide/mark-sold/delete, 401 for non-admin"
     },
     {
       "id": "F15",

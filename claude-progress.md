@@ -4,6 +4,65 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — F13/F14: admin dashboard, admin entries table + CSV export
+
+**Done:**
+- `server/src/routes/adminDashboard.ts` — `GET /api/admin/dashboard?eventId=`
+  (adminAuth-protected; defaults to most-recently-created event if `eventId` is
+  omitted). Returns totals (total/open/sold), entries-per-hall (Prisma
+  `groupBy` on `hasHallId`), most-wanted halls (`groupBy` on
+  `EntryWantedHall.hallId` across the event's entries), `anyHallCount`
+  (entries with `anyHall: true`, counted separately since they don't target a
+  specific hall), and `recentActivity` (last 10 AuditLog rows with admin
+  email).
+- `server/src/routes/adminEntries.ts` — `GET /api/admin/entries` (all
+  statuses, search by name/phone/batch, filters: eventId/hallId/departmentId/
+  status, paginated via limit/offset, never returns pinHash/manageToken),
+  `GET /api/admin/entries/export.csv` (same filters minus pagination, hand-built
+  CSV — no new dependency), `POST /:id/hide`, `POST /:id/mark-sold`,
+  `DELETE /:id` (all admin-privileged, no ownership proof needed since
+  adminAuth is the proof; distinct from the public owner-proof routes in
+  entries.ts). All mutating actions call `logAdminAction`.
+- `client/src/pages/admin/AdminDashboard.tsx` (new `/admin` index route) —
+  event selector, stat tiles, hand-rolled CSS bar charts (no charting
+  dependency) for entries-per-hall and most-wanted halls, recent activity feed.
+- `client/src/pages/admin/AdminEntries.tsx` (`/admin/entries`) — filterable/
+  searchable table, hide/mark-sold/delete row actions (delete confirms),
+  "Export CSV" link that carries current filters into the download URL.
+- `AdminLayout.tsx` nav updated (Dashboard, Entries added); `/admin` now has a
+  real index route instead of resolving to nothing.
+
+**Verified:**
+- `npm run test --workspace server -- admin-dashboard` (2 tests, including a
+  hand-checked aggregation case: 4 entries across 2 halls, explicit
+  wanted-hall counts, anyHall count) and `-- admin-entries-export` (5 tests:
+  list/filter, CSV header+rows, hide/mark-sold/delete, 401 without auth).
+- `npm run test --workspace client -- admin-dashboard` and
+  `-- admin-entries-table` (1 test each).
+- Full suites green: server 13 files/50 tests, client 8 files/14 tests.
+  Lint/typecheck/build clean on both workspaces.
+- Manual E2E against the real local Postgres: started the dev server, created
+  a throwaway admin + 2 entries (both hasHall=Al Beruni; one wants A.F.M.
+  Kamaluddin, one anyHall) on the seeded sample event, then hand-verified via
+  curl that `/api/admin/dashboard` returned exactly total=2/open=2/sold=0,
+  entriesPerHall=[{Al Beruni:2}], mostWantedHalls=[{A.F.M. Kamaluddin:1}],
+  anyHallCount=1 — matching what was inserted. Confirmed the CSV export had
+  the right header + 2 rows with correct field values, and that
+  `/api/admin/dashboard` returns 401 without the admin cookie. All throwaway
+  data deleted and the dev server stopped afterward.
+
+**State:** All 18 feature_list.json items (F00-F17 minus F16/F17) are now
+`passing` except F16 (UI/UX polish pass) and F17 (README + final check).
+
+**Next step:** F16 — polish pass (animations respecting
+`prefers-reduced-motion`, loading/empty/error state audit, accessibility,
+responsive check at 360/768/1280px, floating mobile post button — some of
+this exists already from F08-F10, this pass should audit and fill gaps rather
+than rebuild). Then F17 — README + final `make check` + confirm
+`docker compose up` + one command works end to end.
+
+---
+
 ## 2026-12-14 — F11/F12/F15: mark sold, edit/delete, closed-event guards
 
 **Done:**

@@ -198,3 +198,39 @@ verification command passes in-session. No parallel feature branches within a
 single agent session.
 **Why:** per the harness doc — overreach causes under-finish; attention split
 across features means nothing passes end-to-end.
+
+### `/admin` index route is the dashboard
+`client/src/App.tsx`'s `/admin` route (child of `AdminLayout`) has an `index`
+element pointing at `AdminDashboard`, rather than leaving `/admin` resolve to
+nothing or redirecting to `/admin/events`.
+**Why:** a bare `/admin` landing on a blank page is a bad first impression for
+daily use; the dashboard is the natural "what's going on" landing page.
+**How to apply:** any new top-level admin page should be added as a sibling
+route + nav item, not nested under dashboard.
+
+### Admin entries table/CSV export have their own admin-privileged routes
+`POST /api/admin/entries/:id/{hide,mark-sold}` and `DELETE /api/admin/entries/:id`
+are separate from the public owner-proof routes in `entries.ts`
+(`POST /api/entries/:id/mark-sold`, `PATCH`, `DELETE` — manageToken/phone+pin).
+**Why:** adminAuth is itself the authorization proof; routing admin actions
+through the owner-proof functions would mean either faking a manageToken
+server-side (fragile) or adding an admin-bypass branch into shared logic used
+by untrusted public callers (bigger blast radius for a mistake). Two small,
+separately-reasoned-about code paths beats one path with two trust levels.
+
+### Dashboard aggregation: `groupBy` + a separate hall lookup, not `include`
+`entriesPerHall`/`mostWantedHalls` use `prisma.entry.groupBy`/
+`prisma.entryWantedHall.groupBy` then a single follow-up `hall.findMany` to
+resolve names, rather than `include`-ing hall data per row and aggregating in
+JS.
+**Why:** `groupBy` does the counting in Postgres instead of pulling every
+entry row into Node to count client-side — fine at this app's scale either
+way, but it's the same amount of code and scales better for free.
+
+### CSV export is hand-built, not a library
+`server/src/routes/adminEntries.ts`'s `csvEscape()` is ~5 lines (quote
+fields containing `,`/`"`/newline, double embedded quotes) rather than adding
+a CSV-writing dependency.
+**Why:** the format is simple and fixed (one admin-only export, known
+columns) — a dependency buys nothing here that ~5 lines don't already cover,
+per CLAUDE.md's "don't add a dependency for something this small" spirit.

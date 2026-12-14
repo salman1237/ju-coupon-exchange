@@ -9,6 +9,8 @@ import { hallsAdminRouter, hallsPublicRouter } from "./routes/halls.js";
 import { departmentsAdminRouter, departmentsPublicRouter } from "./routes/departments.js";
 import { auditLogRouter } from "./routes/auditLog.js";
 import { entriesForEventRouter, entriesRouter } from "./routes/entries.js";
+import { adminDashboardRouter } from "./routes/adminDashboard.js";
+import { adminEntriesRouter } from "./routes/adminEntries.js";
 
 export function createApp() {
   const app = express();
@@ -32,6 +34,8 @@ export function createApp() {
   app.use("/api/admin/departments", departmentsAdminRouter);
   app.use("/api/departments", departmentsPublicRouter);
   app.use("/api/admin/audit-log", auditLogRouter);
+  app.use("/api/admin/dashboard", adminDashboardRouter);
+  app.use("/api/admin/entries", adminEntriesRouter);
   app.use("/api/events/:eventId/entries", entriesForEventRouter);
   app.use("/api/entries", entriesRouter);
 

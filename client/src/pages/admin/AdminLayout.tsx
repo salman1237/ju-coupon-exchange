@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
 const navItems = [
+  { to: "/admin", label: "Dashboard", end: true },
+  { to: "/admin/entries", label: "Entries" },
   { to: "/admin/events", label: "Events" },
   { to: "/admin/halls", label: "Halls" },
   { to: "/admin/departments", label: "Departments" },
@@ -38,6 +40,7 @@ export default function AdminLayout() {
           <NavLink
             key={item.to}
             to={item.to}
+            end={item.end}
             className={({ isActive }) =>
               `px-3 py-2 rounded-md text-sm font-medium ${
                 isActive ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"
