@@ -345,7 +345,7 @@ export default function EventBoard() {
                     <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 rounded-xl bg-neutral-50 p-2.5">
                       <div className="min-w-0">
                         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Has</p>
-                        <Badge variant="brand" className="w-full justify-center truncate">
+                        <Badge variant="brand" className="w-full justify-center text-center">
                           {entry.hasHall.nameEn}
                         </Badge>
                       </div>
