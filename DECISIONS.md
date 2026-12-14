@@ -192,6 +192,48 @@ This also makes client↔server same-origin, so CORS is a non-issue in prod
 later and prefers subdomain separation — just recreate the domain and flip the
 build arg.
 
+### Seed script runs at init.sh time, NOT on every production container start
+Originally the server's Dockerfile CMD ran `prisma migrate deploy && tsx
+prisma/seed.ts && node dist/index.js` on every container start, so every
+Dokploy deploy (and every rolling-update replica) re-ran the seed. This caused
+a real production incident: during a rolling deploy, two replicas' seed runs
+raced on the sample-event's `findFirst`-then-`create` (not protected by a
+unique constraint, unlike halls/departments which use a real `upsert` on
+`nameEn`), producing two duplicate "Pohela Boishakh Feast 1433" events in
+prod. Fixed by removing `prisma/seed.ts` from the container CMD entirely —
+only `prisma migrate deploy` runs automatically now (safe: Prisma takes an
+advisory lock, so concurrent replicas don't race on it). Seeding is now a
+manual/one-time step: `init.sh` for local dev, or `npx prisma db seed`-style
+manual run against prod when reference data needs loading.
+**Why:** seeding isn't a per-deploy concern, it's a per-environment-setup
+concern — running it on every container boot added a real concurrency bug for
+no benefit once an environment is already seeded.
+**How to apply:** if a future deploy needs to (re-)seed production (e.g. after
+`juniv.edu`'s halls list changes and F01's scraper is re-run), do it as a
+deliberate one-off: SSH to the VPS, `docker exec` into the running server
+container, run `node server/dist/../prisma/seed.ts`-equivalent manually (or
+redeploy with seed temporarily restored in CMD), not by relying on it firing
+automatically.
+
+### Production incident: Prisma engines need OpenSSL on Alpine
+`node:20-alpine` has no OpenSSL installed. Prisma's schema/query engine
+binaries need `libssl` to start; without it they fail with a non-JSON error
+("Could not parse schema engine response"), which crashed the server
+container in a loop (exit 1) in production for roughly 45 minutes across
+several deploys (F02 through F14's pushes all "succeeded" at the build step
+but the container crash-looped at runtime — Dokploy's deployment "done" status
+only reflects the build, not runtime health, so this wasn't caught until a
+manual `curl` check caught a live 502). Fixed by adding `RUN apk add --no-cache
+openssl` to both Dockerfile stages.
+**Why it wasn't caught sooner:** nothing in the harness's verification layers
+(lint/typecheck/test/build, all local) exercises the actual Alpine runtime
+image — `make check` passing locally doesn't mean the container image
+actually runs.
+**How to apply:** after any Dockerfile change, don't just trust Dokploy's
+"done" status — curl the live health endpoint afterward. Worth adding an
+actual container smoke-test step to CI eventually (not done yet — out of
+scope for this fix).
+
 ### One active feature at a time (WIP = 1)
 Per the harness: a feature only moves on in `feature_list.json` after its
 verification command passes in-session. No parallel feature branches within a
