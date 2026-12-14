@@ -1,4 +1,5 @@
 FROM node:20-alpine AS build
+RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json ./
 COPY server/package.json server/package.json
@@ -8,6 +9,7 @@ RUN npx --workspace server prisma generate
 RUN npm run build --workspace server
 
 FROM node:20-alpine AS runtime
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json ./
