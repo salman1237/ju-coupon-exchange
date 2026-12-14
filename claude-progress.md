@@ -4,6 +4,69 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-14 — Full visual redesign pass (user-reported: UI too plain, post button invisible)
+
+**Why:** user feedback on the live site, with a screenshot — the floating "Post
+coupon" button was a tiny unlabeled "+" circle they couldn't find ("where is
+the coupon post option?"), and the whole app looked like unstyled Tailwind
+defaults. Direct quote: "the design is too much plain & simple... i said you
+to design a modern UI with typography & animated designs!"
+
+**Fixed, critical:** `EventBoard.tsx`'s floating CTA is now an unmissable pill
+— `Plus` icon + visible "Post Coupon" text, `bg-brand-600`, `shadow-glow`,
+spring scale-in entrance, hover/tap feedback, full-width on phones (`inset-x-4`
+below `sm:`). Also fixed a real correctness bug introduced while redesigning:
+an earlier draft nested `<button>` inside `<a>` for the Call/WhatsApp/empty-state
+actions (invalid HTML, broken a11y) — fixed by giving `Button` an `href` mode
+that renders a styled `motion.a` instead of nesting.
+
+**Design system:** `client/tailwind.config.js` (committed separately just
+before this) added a `brand` amber/orange scale, `shadow.soft/card/card-hover/glow`,
+and a `hero-radial` background gradient. New shared primitives in
+`client/src/components/`: `Button` (primary/secondary/ghost/danger variants,
+press feedback via Framer Motion, loading state, href-mode), `Card`
+(optional hover-lift), `Badge` (neutral/brand/success/warning/danger pills),
+`PageTransition` (fade+slide page entrance), `Skeleton`, and `fieldStyles.ts`
+(shared input/label/error classes used everywhere). Added `lucide-react` for
+real icons throughout (Calendar, Building2, Search, Phone, MessageCircle,
+Sparkles, etc.) — no other UI library added, kept it Tailwind + icons +
+Framer Motion. `body` now carries a subtle warm gradient
+(`from-brand-50/50 via-white to-white`) instead of flat `bg-neutral-50` per
+page.
+
+**Restyled every page** (student: Home, EventBoard, PostCoupon, ManageEntry,
+ManageEntryByPhone; admin: AdminLogin, AdminLayout, AdminEvents, AdminHalls,
+AdminDepartments, AdminAuditLog, AdminDashboard, AdminEntries) with the new
+primitives: real typographic hierarchy, hall names as `Badge`s instead of
+plain text, perfect-match entries get an emerald ring + sparkle badge,
+PostCoupon's form is now split into labeled sections (Your details / Your
+coupon / Set a PIN) instead of one flat list, the post-success screen has a
+real confirmation moment (check icon, animated copy feedback), admin sidebar
+has per-item icons and active-route highlighting, admin dashboard's bars use
+a brand gradient fill instead of flat black.
+
+**Deliberately skipped:** a toast/notification system — every mutation
+already surfaces real, tested inline feedback (success/error text blocks);
+swapping that for auto-dismissing toasts would have been pure risk against
+the existing test suite for no real UX gain, so inline feedback was restyled
+in place instead, not replaced.
+
+**Verification:** `npm run lint/typecheck/test/build --workspace client` —
+all green, full 8-file/14-test suite still passes unchanged (redesign was
+constrained to preserve every accessible name, test id, label, and exact
+copy string the test suite asserts on — verified page-by-page against the
+actual test files, not just by running them at the end). No functional
+behavior, route, or API contract was touched.
+
+**Honest gap:** no real-browser/visual verification was possible in this
+environment — confidence comes from careful review of the Tailwind classes,
+full typecheck/lint passing across the whole `src/` tree, and RTL rendering
+7 of 9+ pages in the test suite without throwing. `ManageEntryByPhone`,
+`AdminHalls`, `AdminDepartments`, and `AdminAuditLog` have no dedicated
+component tests, so their render correctness rests on typecheck/lint only.
+
+---
+
 ## 2026-12-14 — Production admin account bootstrapped
 
 F17's report flagged that `ADMIN_PASSWORD_HASH` was still empty in production

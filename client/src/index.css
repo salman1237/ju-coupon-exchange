@@ -6,4 +6,8 @@
   html {
     @apply font-sans;
   }
+
+  body {
+    @apply bg-gradient-to-b from-brand-50/50 via-white to-white text-neutral-900;
+  }
 }

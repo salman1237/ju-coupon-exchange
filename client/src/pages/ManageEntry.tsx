@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, ArrowLeft, Pencil, ShieldAlert, Trash2 } from "lucide-react";
 import { api, ApiError } from "../lib/api";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { Badge } from "../components/Badge";
+import { PageTransition } from "../components/PageTransition";
+import { FIELD_CLASS, FIELD_LABEL_CLASS } from "../components/fieldStyles";
 import type { Department, Entry, Hall } from "../types/api";
 
 export default function ManageEntry() {
@@ -94,191 +100,200 @@ export default function ManageEntry() {
 
   if (entryQuery.isLoading) {
     return (
-      <main className="min-h-screen bg-neutral-50 px-4 py-10">
-        <p className="mx-auto max-w-lg text-center text-neutral-500">Loading…</p>
-      </main>
+      <PageTransition>
+        <main className="flex min-h-screen items-center justify-center px-4 py-10">
+          <p className="text-neutral-500">Loading…</p>
+        </main>
+      </PageTransition>
     );
   }
 
   if (entryQuery.isError || !entry) {
     return (
-      <main className="min-h-screen bg-neutral-50 px-4 py-10">
-        <p className="mx-auto max-w-lg rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-center text-red-700">
-          This manage link is invalid or the entry no longer exists.
-        </p>
-      </main>
+      <PageTransition>
+        <main className="flex min-h-screen items-center justify-center px-4 py-10">
+          <Card className="max-w-lg border-red-200 bg-red-50 px-6 py-8 text-center">
+            <ShieldAlert className="mx-auto h-8 w-8 text-red-500" aria-hidden="true" />
+            <p className="mt-3 text-red-700">This manage link is invalid or the entry no longer exists.</p>
+          </Card>
+        </main>
+      </PageTransition>
     );
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 px-4 py-10">
-      <div className="mx-auto max-w-lg space-y-4">
-        <Link to={`/events/${entry.eventId}`} className="text-sm text-neutral-500 hover:underline">
-          &larr; Back to the board
-        </Link>
+    <PageTransition>
+      <main className="min-h-screen px-4 py-10">
+        <div className="mx-auto max-w-lg space-y-4">
+          <Link
+            to={`/events/${entry.eventId}`}
+            className="inline-flex items-center gap-1 text-sm font-medium text-neutral-500 transition hover:text-brand-700"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to the board
+          </Link>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-6">
-          <h1 className="text-xl font-semibold text-neutral-900">Manage your entry</h1>
+          <Card className="p-6 sm:p-8">
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Manage your entry</h1>
 
-          {actionMessage && <p className="mt-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{actionMessage}</p>}
-          {actionError && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
-
-          {!editing ? (
-            <div className="mt-4 space-y-2 text-sm text-neutral-700">
-              <p>
-                <span className="font-medium">{entry.name}</span> · {entry.batch} · {entry.department.nameEn}
+            {actionMessage && (
+              <p className="mt-3 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{actionMessage}</p>
+            )}
+            {actionError && (
+              <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {actionError}
               </p>
-              <p>
-                <span className="font-medium">{entry.hasHall.nameEn}</span> &rarr;{" "}
-                {entry.anyHall ? "Any hall" : entry.wantedHalls.map((h) => h.nameEn).join(", ")}
-              </p>
-              {entry.note && <p className="italic text-neutral-500">{entry.note}</p>}
-              <p>
-                Status: <span className="font-medium">{entry.status}</span>
-              </p>
+            )}
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                {entry.status === "open" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (confirm("Mark this entry as sold/exchanged?")) markSoldMutation.mutate();
-                      }}
-                      disabled={markSoldMutation.isPending}
-                      className="rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-                    >
-                      Mark as sold/exchanged
-                    </button>
-                    <button
-                      type="button"
-                      onClick={startEdit}
-                      className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700"
-                    >
-                      Edit
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm("Delete this entry? This can't be undone.")) deleteMutation.mutate();
-                  }}
-                  disabled={deleteMutation.isPending}
-                  className="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 disabled:opacity-50"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateMutation.mutate();
-              }}
-              className="mt-4 space-y-4"
-            >
-              <div>
-                <label className="block text-sm font-medium text-neutral-700">Name</label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700">Batch</label>
-                <input
-                  value={batch}
-                  onChange={(e) => setBatch(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700">Department</label>
-                <select
-                  value={departmentId}
-                  onChange={(e) => setDepartmentId(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                >
-                  {departmentsQuery.data?.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nameEn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700">Your hall</label>
-                <select
-                  value={hasHallId}
-                  onChange={(e) => {
-                    setHasHallId(e.target.value);
-                    setWantedHallIds([]);
-                  }}
-                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                >
-                  {hallsQuery.data?.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.nameEn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
-                  <input type="checkbox" checked={anyHall} onChange={(e) => setAnyHall(e.target.checked)} />
-                  Any hall is fine
-                </label>
-                {!anyHall && (
-                  <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-md border border-neutral-300 p-2">
-                    {wantedHallOptions.map((h) => (
-                      <label key={h.id} className="flex items-center gap-2 text-sm text-neutral-700">
-                        <input
-                          type="checkbox"
-                          checked={wantedHallIds.includes(h.id)}
-                          onChange={(e) =>
-                            setWantedHallIds((prev) =>
-                              e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id)
-                            )
-                          }
-                        />
+            {!editing ? (
+              <div className="mt-5 space-y-3 text-sm text-neutral-700">
+                <p>
+                  <span className="font-semibold text-neutral-900">{entry.name}</span> · {entry.batch} · {entry.department.nameEn}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="brand">{entry.hasHall.nameEn}</Badge>
+                  <span className="text-neutral-400">&rarr;</span>
+                  {entry.anyHall ? (
+                    <Badge variant="neutral">Any hall</Badge>
+                  ) : (
+                    entry.wantedHalls.map((h) => (
+                      <Badge key={h.id} variant="neutral">
                         {h.nameEn}
-                      </label>
+                      </Badge>
+                    ))
+                  )}
+                </div>
+                {entry.note && <p className="italic text-neutral-500">{entry.note}</p>}
+                <p>
+                  Status:{" "}
+                  <Badge variant={entry.status === "sold" ? "warning" : "success"} className="capitalize">
+                    {entry.status}
+                  </Badge>
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {entry.status === "open" && (
+                    <>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700"
+                        onClick={() => {
+                          if (confirm("Mark this entry as sold/exchanged?")) markSoldMutation.mutate();
+                        }}
+                        loading={markSoldMutation.isPending}
+                      >
+                        Mark as sold/exchanged
+                      </Button>
+                      <Button variant="secondary" size="sm" icon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />} onClick={startEdit}>
+                        Edit
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                    onClick={() => {
+                      if (confirm("Delete this entry? This can't be undone.")) deleteMutation.mutate();
+                    }}
+                    loading={deleteMutation.isPending}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateMutation.mutate();
+                }}
+                className="mt-5 space-y-4"
+              >
+                <div>
+                  <label className={FIELD_LABEL_CLASS}>Name</label>
+                  <input value={name} onChange={(e) => setName(e.target.value)} className={FIELD_CLASS} />
+                </div>
+                <div>
+                  <label className={FIELD_LABEL_CLASS}>Batch</label>
+                  <input value={batch} onChange={(e) => setBatch(e.target.value)} className={FIELD_CLASS} />
+                </div>
+                <div>
+                  <label className={FIELD_LABEL_CLASS}>Department</label>
+                  <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={FIELD_CLASS}>
+                    {departmentsQuery.data?.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nameEn}
+                      </option>
                     ))}
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-neutral-700">Note</label>
-                <textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  rows={2}
-                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={updateMutation.isPending}
-                  className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  Save changes
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditing(false)}
-                  className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
+                  </select>
+                </div>
+                <div>
+                  <label className={FIELD_LABEL_CLASS}>Your hall</label>
+                  <select
+                    value={hasHallId}
+                    onChange={(e) => {
+                      setHasHallId(e.target.value);
+                      setWantedHallIds([]);
+                    }}
+                    className={FIELD_CLASS}
+                  >
+                    {hallsQuery.data?.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.nameEn}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+                    <input
+                      type="checkbox"
+                      checked={anyHall}
+                      onChange={(e) => setAnyHall(e.target.checked)}
+                      className="h-4 w-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500"
+                    />
+                    Any hall is fine
+                  </label>
+                  {!anyHall && (
+                    <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-neutral-300 bg-white p-2.5 shadow-soft">
+                      {wantedHallOptions.map((h) => (
+                        <label key={h.id} className="flex items-center gap-2 text-sm text-neutral-700">
+                          <input
+                            type="checkbox"
+                            checked={wantedHallIds.includes(h.id)}
+                            onChange={(e) =>
+                              setWantedHallIds((prev) =>
+                                e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id)
+                              )
+                            }
+                            className="h-4 w-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500"
+                          />
+                          {h.nameEn}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className={FIELD_LABEL_CLASS}>Note</label>
+                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={FIELD_CLASS} />
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" variant="primary" loading={updateMutation.isPending}>
+                    Save changes
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Card>
         </div>
-      </div>
-    </main>
+      </main>
+    </PageTransition>
   );
 }

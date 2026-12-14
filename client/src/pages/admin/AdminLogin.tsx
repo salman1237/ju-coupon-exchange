@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Lock, LogIn } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
+import { Card } from "../../components/Card";
+import { Button } from "../../components/Button";
+import { PageTransition } from "../../components/PageTransition";
+import { FIELD_CLASS, FIELD_LABEL_CLASS, FIELD_ERROR_CLASS } from "../../components/fieldStyles";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -29,58 +34,65 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm bg-white rounded-xl shadow p-6 space-y-4"
-        noValidate
-      >
-        <h1 className="text-xl font-semibold text-neutral-900">Admin login</h1>
+    <PageTransition>
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-hero-radial" aria-hidden="true" />
+        <Card className="w-full max-w-sm p-7">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-100">
+            <Lock className="h-5 w-5 text-brand-700" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-center text-xl font-bold tracking-tight text-neutral-900">Admin login</h1>
 
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-neutral-700">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-            aria-invalid={Boolean(fieldErrors.email)}
-          />
-          {fieldErrors.email && <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>}
-        </div>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            <div>
+              <label htmlFor="email" className={FIELD_LABEL_CLASS}>
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={FIELD_CLASS}
+                aria-invalid={Boolean(fieldErrors.email)}
+              />
+              {fieldErrors.email && <p className={FIELD_ERROR_CLASS}>{fieldErrors.email}</p>}
+            </div>
 
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium text-neutral-700">
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-            aria-invalid={Boolean(fieldErrors.password)}
-          />
-          {fieldErrors.password && <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>}
-        </div>
+            <div>
+              <label htmlFor="password" className={FIELD_LABEL_CLASS}>
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={FIELD_CLASS}
+                aria-invalid={Boolean(fieldErrors.password)}
+              />
+              {fieldErrors.password && <p className={FIELD_ERROR_CLASS}>{fieldErrors.password}</p>}
+            </div>
 
-        {mutation.isError && (
-          <p className="text-sm text-red-600" role="alert">
-            {mutation.error instanceof ApiError ? mutation.error.message : "Something went wrong"}
-          </p>
-        )}
+            {mutation.isError && (
+              <p className="text-sm text-red-600" role="alert">
+                {mutation.error instanceof ApiError ? mutation.error.message : "Something went wrong"}
+              </p>
+            )}
 
-        <button
-          type="submit"
-          disabled={mutation.isPending}
-          className="w-full rounded-md bg-neutral-900 text-white py-2 text-sm font-medium disabled:opacity-50"
-        >
-          {mutation.isPending ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
-    </main>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={mutation.isPending}
+              icon={<LogIn className="h-4 w-4" aria-hidden="true" />}
+              className="w-full"
+            >
+              {mutation.isPending ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+        </Card>
+      </main>
+    </PageTransition>
   );
 }

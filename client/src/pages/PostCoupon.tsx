@@ -1,10 +1,24 @@
 import { useMemo, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { CheckCircle2, Check, Copy, Shuffle, ArrowLeft, KeyRound, Send, Sparkles, UserRound } from "lucide-react";
 import { api, ApiError } from "../lib/api";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { PageTransition } from "../components/PageTransition";
+import { FIELD_CLASS, FIELD_LABEL_CLASS, FIELD_ERROR_CLASS } from "../components/fieldStyles";
 import type { CreateEntryResponse, Department, Hall } from "../types/api";
 
 const PHONE_REGEX = /^01[3-9]\d{8}$/;
+
+function SectionLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-brand-700">
+      {icon}
+      {children}
+    </p>
+  );
+}
 
 export default function PostCoupon() {
   const { id: eventId } = useParams<{ id: string }>();
@@ -106,204 +120,218 @@ export default function PostCoupon() {
   if (result) {
     const manageUrl = `${window.location.origin}/entries/manage/${result.manageToken}`;
     return (
-      <main className="min-h-screen bg-neutral-50 px-4 py-10">
-        <div className="mx-auto max-w-lg rounded-xl border border-green-200 bg-green-50 p-6">
-          <h1 className="text-xl font-semibold text-green-900">Your coupon is posted!</h1>
-          <p className="mt-2 text-sm text-green-800">
-            Save this private link — it's the only way to edit, mark sold, or delete your entry later.
-          </p>
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-green-300 bg-white px-3 py-2">
-            <code className="flex-1 overflow-x-auto text-sm text-neutral-700">{manageUrl}</code>
+      <PageTransition>
+        <main className="flex min-h-screen items-center justify-center px-4 py-10">
+          <Card className="w-full max-w-lg border-emerald-200 bg-emerald-50/70 p-8 text-center">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
+            <h1 className="mt-4 text-xl font-bold text-emerald-900">Your coupon is posted!</h1>
+            <p className="mt-2 text-sm text-emerald-800">
+              Save this private link — it's the only way to edit, mark sold, or delete your entry later.
+            </p>
+            <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-2 shadow-soft">
+              <code className="flex-1 overflow-x-auto text-left text-sm text-neutral-700">{manageUrl}</code>
+              <Button
+                variant="primary"
+                size="sm"
+                className="shrink-0 bg-emerald-700 hover:bg-emerald-800"
+                onClick={handleCopy}
+                icon={copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {copied ? "Copied!" : "Copy"}
+              </Button>
+            </div>
             <button
               type="button"
-              onClick={handleCopy}
-              className="shrink-0 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800"
+              onClick={() => navigate(`/events/${eventId}`)}
+              className="mt-6 text-sm font-medium text-emerald-800 underline underline-offset-2 hover:text-emerald-900"
             >
-              {copied ? "Copied!" : "Copy"}
+              Back to the board
             </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate(`/events/${eventId}`)}
-            className="mt-6 text-sm font-medium text-green-800 underline"
-          >
-            Back to the board
-          </button>
-        </div>
-      </main>
+          </Card>
+        </main>
+      </PageTransition>
     );
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 px-4 py-10">
-      <form onSubmit={handleSubmit} className="mx-auto max-w-lg space-y-5 rounded-xl border border-neutral-200 bg-white p-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Post your coupon</h1>
-
-        {/* Honeypot: hidden from real users, bots often fill every field */}
-        <input
-          type="text"
-          name="website"
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          className="absolute -left-[9999px] h-0 w-0 opacity-0"
-        />
-
-        <div>
-          <label htmlFor="name" className="block text-sm font-medium text-neutral-700">
-            Your name
-          </label>
-          <input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-          {fieldErrors.name && <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="phone" className="block text-sm font-medium text-neutral-700">
-            Phone number
-          </label>
-          <input
-            id="phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="01XXXXXXXXX"
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-          {fieldErrors.phone && <p className="mt-1 text-sm text-red-600">{fieldErrors.phone}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="batch" className="block text-sm font-medium text-neutral-700">
-            Batch
-          </label>
-          <input
-            id="batch"
-            value={batch}
-            onChange={(e) => setBatch(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-          {fieldErrors.batch && <p className="mt-1 text-sm text-red-600">{fieldErrors.batch}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="department" className="block text-sm font-medium text-neutral-700">
-            Department / Institute
-          </label>
-          <select
-            id="department"
-            value={departmentId}
-            onChange={(e) => setDepartmentId(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+    <PageTransition>
+      <main className="min-h-screen px-4 py-10">
+        <div className="mx-auto max-w-lg">
+          <Link
+            to={`/events/${eventId}`}
+            className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-500 transition hover:text-brand-700"
           >
-            <option value="">Select…</option>
-            {departmentsQuery.data?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nameEn}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.departmentId && <p className="mt-1 text-sm text-red-600">{fieldErrors.departmentId}</p>}
-        </div>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to the board
+          </Link>
 
-        <div>
-          <label htmlFor="hasHall" className="block text-sm font-medium text-neutral-700">
-            Your hall (the coupon you have)
-          </label>
-          <select
-            id="hasHall"
-            value={hasHallId}
-            onChange={(e) => {
-              setHasHallId(e.target.value);
-              setWantedHallIds([]);
-            }}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          >
-            <option value="">Select…</option>
-            {hallsQuery.data?.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.nameEn}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.hasHallId && <p className="mt-1 text-sm text-red-600">{fieldErrors.hasHallId}</p>}
-        </div>
+          <Card className="p-6 sm:p-8">
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Post your coupon</h1>
+            <p className="mt-1 text-sm text-neutral-500">Takes less than a minute. No account needed.</p>
 
-        <div>
-          <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
-            <input type="checkbox" checked={anyHall} onChange={(e) => setAnyHall(e.target.checked)} />
-            Any hall is fine
-          </label>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+              {/* Honeypot: hidden from real users, bots often fill every field */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-0 w-0 opacity-0"
+              />
 
-          {!anyHall && (
-            <div className="mt-2">
-              <span className="block text-sm font-medium text-neutral-700">Wanted hall(s)</span>
-              <div data-testid="wanted-hall-options" className="mt-1 max-h-40 space-y-1 overflow-y-auto rounded-md border border-neutral-300 p-2">
-                {!hasHallId && <p className="text-sm text-neutral-400">Select your hall first.</p>}
-                {wantedHallOptions.map((h) => (
-                  <label key={h.id} className="flex items-center gap-2 text-sm text-neutral-700">
-                    <input
-                      type="checkbox"
-                      checked={wantedHallIds.includes(h.id)}
-                      onChange={(e) =>
-                        setWantedHallIds((prev) =>
-                          e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id)
-                        )
-                      }
-                    />
-                    {h.nameEn}
+              <section>
+                <SectionLabel icon={<UserRound className="h-3.5 w-3.5" aria-hidden="true" />}>Your details</SectionLabel>
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="name" className={FIELD_LABEL_CLASS}>
+                      Your name
+                    </label>
+                    <input id="name" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_CLASS} />
+                    {fieldErrors.name && <p className={FIELD_ERROR_CLASS}>{fieldErrors.name}</p>}
+                  </div>
+
+                  <div>
+                    <label htmlFor="phone" className={FIELD_LABEL_CLASS}>
+                      Phone number
+                    </label>
+                    <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className={FIELD_CLASS} />
+                    {fieldErrors.phone && <p className={FIELD_ERROR_CLASS}>{fieldErrors.phone}</p>}
+                  </div>
+
+                  <div>
+                    <label htmlFor="batch" className={FIELD_LABEL_CLASS}>
+                      Batch
+                    </label>
+                    <input id="batch" value={batch} onChange={(e) => setBatch(e.target.value)} className={FIELD_CLASS} />
+                    {fieldErrors.batch && <p className={FIELD_ERROR_CLASS}>{fieldErrors.batch}</p>}
+                  </div>
+
+                  <div>
+                    <label htmlFor="department" className={FIELD_LABEL_CLASS}>
+                      Department / Institute
+                    </label>
+                    <select id="department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={FIELD_CLASS}>
+                      <option value="">Select…</option>
+                      {departmentsQuery.data?.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.nameEn}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.departmentId && <p className={FIELD_ERROR_CLASS}>{fieldErrors.departmentId}</p>}
+                  </div>
+                </div>
+              </section>
+
+              <section className="border-t border-neutral-100 pt-6">
+                <SectionLabel icon={<Shuffle className="h-3.5 w-3.5" aria-hidden="true" />}>Your coupon</SectionLabel>
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="hasHall" className={FIELD_LABEL_CLASS}>
+                      Your hall (the coupon you have)
+                    </label>
+                    <select
+                      id="hasHall"
+                      value={hasHallId}
+                      onChange={(e) => {
+                        setHasHallId(e.target.value);
+                        setWantedHallIds([]);
+                      }}
+                      className={FIELD_CLASS}
+                    >
+                      <option value="">Select…</option>
+                      {hallsQuery.data?.map((h) => (
+                        <option key={h.id} value={h.id}>
+                          {h.nameEn}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.hasHallId && <p className={FIELD_ERROR_CLASS}>{fieldErrors.hasHallId}</p>}
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+                      <input
+                        type="checkbox"
+                        checked={anyHall}
+                        onChange={(e) => setAnyHall(e.target.checked)}
+                        className="h-4 w-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500"
+                      />
+                      Any hall is fine
+                    </label>
+
+                    {!anyHall && (
+                      <div className="mt-2">
+                        <span className={FIELD_LABEL_CLASS}>Wanted hall(s)</span>
+                        <div
+                          data-testid="wanted-hall-options"
+                          className="mt-1 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-neutral-300 bg-white p-2.5 shadow-soft"
+                        >
+                          {!hasHallId && <p className="text-sm text-neutral-400">Select your hall first.</p>}
+                          {wantedHallOptions.map((h) => (
+                            <label key={h.id} className="flex items-center gap-2 text-sm text-neutral-700">
+                              <input
+                                type="checkbox"
+                                checked={wantedHallIds.includes(h.id)}
+                                onChange={(e) =>
+                                  setWantedHallIds((prev) =>
+                                    e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id)
+                                  )
+                                }
+                                className="h-4 w-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500"
+                              />
+                              {h.nameEn}
+                            </label>
+                          ))}
+                        </div>
+                        {fieldErrors.wantedHallIds && <p className={FIELD_ERROR_CLASS}>{fieldErrors.wantedHallIds}</p>}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="note" className={FIELD_LABEL_CLASS}>
+                      Note (optional)
+                    </label>
+                    <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={FIELD_CLASS} />
+                  </div>
+                </div>
+              </section>
+
+              <section className="border-t border-neutral-100 pt-6">
+                <SectionLabel icon={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}>Set a PIN</SectionLabel>
+                <div>
+                  <label htmlFor="pin" className={FIELD_LABEL_CLASS}>
+                    4-6 digit PIN
                   </label>
-                ))}
-              </div>
-              {fieldErrors.wantedHallIds && <p className="mt-1 text-sm text-red-600">{fieldErrors.wantedHallIds}</p>}
-            </div>
-          )}
+                  <input id="pin" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className={FIELD_CLASS} />
+                  <p className="mt-1.5 flex items-center gap-1 text-xs text-neutral-500">
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    You'll need this (or your manage link) to edit or mark your entry sold.
+                  </p>
+                  {fieldErrors.pin && <p className={FIELD_ERROR_CLASS}>{fieldErrors.pin}</p>}
+                </div>
+              </section>
+
+              {submitError && <p className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{submitError}</p>}
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={createMutation.isPending}
+                icon={<Send className="h-4 w-4" aria-hidden="true" />}
+                className="w-full"
+              >
+                {createMutation.isPending ? "Posting…" : "Post coupon"}
+              </Button>
+            </form>
+          </Card>
         </div>
-
-        <div>
-          <label htmlFor="note" className="block text-sm font-medium text-neutral-700">
-            Note (optional)
-          </label>
-          <textarea
-            id="note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="pin" className="block text-sm font-medium text-neutral-700">
-            Set a 4-6 digit PIN
-          </label>
-          <input
-            id="pin"
-            type="password"
-            inputMode="numeric"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-          />
-          <p className="mt-1 text-xs text-neutral-500">You'll need this (or your manage link) to edit or mark your entry sold.</p>
-          {fieldErrors.pin && <p className="mt-1 text-sm text-red-600">{fieldErrors.pin}</p>}
-        </div>
-
-        {submitError && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{submitError}</p>}
-
-        <button
-          type="submit"
-          disabled={createMutation.isPending}
-          className="w-full rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {createMutation.isPending ? "Posting…" : "Post coupon"}
-        </button>
-      </form>
-    </main>
+      </main>
+    </PageTransition>
   );
 }

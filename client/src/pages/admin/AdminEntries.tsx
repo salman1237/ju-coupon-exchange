@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, EyeOff, Search, Trash2, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
+import { Card } from "../../components/Card";
+import { Badge } from "../../components/Badge";
+import { FIELD_CLASS } from "../../components/fieldStyles";
 
 type EntryStatus = "open" | "sold" | "hidden";
 
@@ -23,6 +27,12 @@ type Hall = { id: string; nameEn: string };
 type Department = { id: string; nameEn: string };
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
+const statusVariant: Record<EntryStatus, "success" | "warning" | "neutral"> = {
+  open: "success",
+  sold: "warning",
+  hidden: "neutral",
+};
 
 function buildQuery(params: Record<string, string>) {
   const qs = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v)));
@@ -74,32 +84,35 @@ export default function AdminEntries() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-xl font-semibold text-neutral-900">Entries</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Entries</h1>
         <a
           href={`${BASE_URL}/admin/entries/export.csv${query}`}
-          className="rounded-md bg-neutral-900 text-white px-4 py-2 text-sm font-medium"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-soft transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
         >
+          <Download className="h-4 w-4" aria-hidden="true" />
           Export CSV
         </a>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="admin-entries-search">Search name, phone, or batch</label>
-        <input
-          id="admin-entries-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search name, phone, batch…"
-          className="rounded-md border border-neutral-300 px-3 py-2 text-sm w-56"
-        />
-        <label className="sr-only" htmlFor="admin-entries-event">Filter by event</label>
-        <select
-          id="admin-entries-event"
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
-        >
+      <Card className="flex flex-wrap gap-2 p-4">
+        <div className="relative">
+          <label className="sr-only" htmlFor="admin-entries-search">
+            Search name, phone, or batch
+          </label>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+          <input
+            id="admin-entries-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search name, phone, batch…"
+            className={`${FIELD_CLASS} w-56 pl-9`}
+          />
+        </div>
+        <label className="sr-only" htmlFor="admin-entries-event">
+          Filter by event
+        </label>
+        <select id="admin-entries-event" value={eventId} onChange={(e) => setEventId(e.target.value)} className={`${FIELD_CLASS} w-auto`}>
           <option value="">All events</option>
           {eventsQuery.data?.map((e) => (
             <option key={e.id} value={e.id}>
@@ -107,13 +120,10 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
-        <label className="sr-only" htmlFor="admin-entries-hall">Filter by hall</label>
-        <select
-          id="admin-entries-hall"
-          value={hallId}
-          onChange={(e) => setHallId(e.target.value)}
-          className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
-        >
+        <label className="sr-only" htmlFor="admin-entries-hall">
+          Filter by hall
+        </label>
+        <select id="admin-entries-hall" value={hallId} onChange={(e) => setHallId(e.target.value)} className={`${FIELD_CLASS} w-auto`}>
           <option value="">All halls</option>
           {hallsQuery.data?.map((h) => (
             <option key={h.id} value={h.id}>
@@ -121,13 +131,10 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
-        <label className="sr-only" htmlFor="admin-entries-department">Filter by department</label>
-        <select
-          id="admin-entries-department"
-          value={departmentId}
-          onChange={(e) => setDepartmentId(e.target.value)}
-          className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
-        >
+        <label className="sr-only" htmlFor="admin-entries-department">
+          Filter by department
+        </label>
+        <select id="admin-entries-department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={`${FIELD_CLASS} w-auto`}>
           <option value="">All departments</option>
           {deptQuery.data?.map((d) => (
             <option key={d.id} value={d.id}>
@@ -135,69 +142,79 @@ export default function AdminEntries() {
             </option>
           ))}
         </select>
-        <label className="sr-only" htmlFor="admin-entries-status">Filter by status</label>
-        <select
-          id="admin-entries-status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-md border border-neutral-300 px-2 py-2 text-sm"
-        >
+        <label className="sr-only" htmlFor="admin-entries-status">
+          Filter by status
+        </label>
+        <select id="admin-entries-status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${FIELD_CLASS} w-auto`}>
           <option value="">All statuses</option>
           <option value="open">Open</option>
           <option value="sold">Sold</option>
           <option value="hidden">Hidden</option>
         </select>
-      </div>
+      </Card>
 
       {entriesQuery.isLoading && <p className="text-neutral-500">Loading entries…</p>}
       {entriesQuery.isError && <p className="text-red-600">Couldn't load entries.</p>}
       {entriesQuery.data?.entries.length === 0 && <p className="text-neutral-500">No entries match these filters.</p>}
 
       {entriesQuery.data && entriesQuery.data.entries.length > 0 && (
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm border-collapse">
-          <thead>
-            <tr className="text-left text-neutral-500 border-b border-neutral-200">
-              <th className="py-2 pr-4">Name</th>
-              <th className="py-2 pr-4">Phone</th>
-              <th className="py-2 pr-4">Batch</th>
-              <th className="py-2 pr-4">Department</th>
-              <th className="py-2 pr-4">Has → Wants</th>
-              <th className="py-2 pr-4">Status</th>
-              <th className="py-2 pr-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entriesQuery.data.entries.map((entry) => (
-              <tr key={entry.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4 font-medium text-neutral-900">{entry.name}</td>
-                <td className="py-2 pr-4">{entry.phone}</td>
-                <td className="py-2 pr-4">{entry.batch}</td>
-                <td className="py-2 pr-4">{entry.department.nameEn}</td>
-                <td className="py-2 pr-4">
-                  {entry.hasHall.nameEn} → {entry.anyHall ? "Any hall" : entry.wantedHalls.map((h) => h.nameEn).join(", ")}
-                </td>
-                <td className="py-2 pr-4 capitalize">{entry.status}</td>
-                <td className="py-2 pr-4 flex gap-2">
-                  {entry.status !== "hidden" && (
-                    <button onClick={() => hideMutation.mutate(entry.id)} className="text-neutral-600 hover:underline">
-                      Hide
-                    </button>
-                  )}
-                  {entry.status !== "sold" && (
-                    <button onClick={() => soldMutation.mutate(entry.id)} className="text-neutral-600 hover:underline">
-                      Mark sold
-                    </button>
-                  )}
-                  <button onClick={() => handleDelete(entry.id)} className="text-red-600 hover:underline">
-                    Delete
-                  </button>
-                </td>
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[720px] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-neutral-200 bg-neutral-50 text-left text-neutral-500">
+                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">Phone</th>
+                <th className="px-4 py-3 font-medium">Batch</th>
+                <th className="px-4 py-3 font-medium">Department</th>
+                <th className="px-4 py-3 font-medium">Has → Wants</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
+            </thead>
+            <tbody>
+              {entriesQuery.data.entries.map((entry) => (
+                <tr key={entry.id} className="border-b border-neutral-100 transition hover:bg-neutral-50/60">
+                  <td className="px-4 py-3 font-medium text-neutral-900">{entry.name}</td>
+                  <td className="px-4 py-3">{entry.phone}</td>
+                  <td className="px-4 py-3">{entry.batch}</td>
+                  <td className="px-4 py-3">{entry.department.nameEn}</td>
+                  <td className="px-4 py-3">
+                    {entry.hasHall.nameEn} → {entry.anyHall ? "Any hall" : entry.wantedHalls.map((h) => h.nameEn).join(", ")}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant={statusVariant[entry.status]} className="capitalize">
+                      {entry.status}
+                    </Badge>
+                  </td>
+                  <td className="flex flex-wrap gap-3 px-4 py-3">
+                    {entry.status !== "hidden" && (
+                      <button
+                        onClick={() => hideMutation.mutate(entry.id)}
+                        className="inline-flex items-center gap-1 text-neutral-600 hover:text-brand-700 hover:underline"
+                      >
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                        Hide
+                      </button>
+                    )}
+                    {entry.status !== "sold" && (
+                      <button
+                        onClick={() => soldMutation.mutate(entry.id)}
+                        className="inline-flex items-center gap-1 text-neutral-600 hover:text-brand-700 hover:underline"
+                      >
+                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                        Mark sold
+                      </button>
+                    )}
+                    <button onClick={() => handleDelete(entry.id)} className="inline-flex items-center gap-1 text-red-600 hover:underline">
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
       )}
     </div>
   );
