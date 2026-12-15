@@ -330,8 +330,9 @@ export default function EventBoard() {
                           {initials(entry.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-neutral-900">
-                            {entry.name} <span className="font-normal text-neutral-500">· Batch {entry.batch}</span>
+                          <p className="flex items-baseline gap-1 font-semibold text-neutral-900">
+                            <span className="min-w-0 truncate">{entry.name}</span>
+                            <span className="shrink-0 font-normal text-neutral-500">· Batch {entry.batch}</span>
                           </p>
                           <p className="truncate text-sm text-neutral-500">{entry.department.nameEn}</p>
                         </div>
