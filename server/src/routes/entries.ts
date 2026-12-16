@@ -10,6 +10,7 @@ import {
   updateEntry,
   deleteEntry,
   findOwnOpenEntry,
+  findMatches,
   EntryServiceError,
 } from "../services/entryService.js";
 
@@ -194,6 +195,15 @@ entriesRouter.get("/:id", async (req, res, next) => {
     res.json(entry);
   } catch (err) {
     next(err);
+  }
+});
+
+entriesRouter.get("/:id/matches", async (req, res, next) => {
+  try {
+    const matches = await findMatches(req.params.id);
+    res.json(matches);
+  } catch (err) {
+    handleEntryServiceError(err, res, next);
   }
 });
 

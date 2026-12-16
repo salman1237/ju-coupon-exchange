@@ -11,12 +11,39 @@ const halls = [
 ];
 const departments = [{ id: "dept-1", nameEn: "Department of Testing", nameBn: null }];
 
-function mockApi() {
+const createdEntry = {
+  id: "entry-new-1",
+  manageToken: "tok-new-1",
+};
+
+const matchEntry = {
+  id: "entry-match-1",
+  eventId: "evt-1",
+  name: "Matchy McMatchface",
+  phone: "01911112222",
+  batch: "48",
+  note: null,
+  anyHall: false,
+  status: "open",
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  department: departments[0],
+  hasHall: halls[1],
+  wantedHalls: [halls[0]],
+};
+
+function mockApi(options: { matches?: unknown[] } = {}) {
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: string) => {
+    vi.fn((url: string, init?: RequestInit) => {
       if (url.includes("/halls")) return Promise.resolve({ ok: true, status: 200, json: async () => halls });
       if (url.includes("/departments")) return Promise.resolve({ ok: true, status: 200, json: async () => departments });
+      if (url.includes("/matches")) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => options.matches ?? [] });
+      }
+      if (init?.method === "POST" && url.includes("/entries")) {
+        return Promise.resolve({ ok: true, status: 201, json: async () => createdEntry });
+      }
       return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
     })
   );
@@ -59,5 +86,45 @@ describe("PostCoupon", () => {
     const wantedHallList = await screen.findByTestId("wanted-hall-options");
     await waitFor(() => expect(within(wantedHallList).getByText("Male Hall 2")).toBeInTheDocument());
     expect(within(wantedHallList).queryByText("Female Hall 1")).not.toBeInTheDocument();
+  });
+
+  it("shows matching entries right after a successful post", async () => {
+    mockApi({ matches: [matchEntry] });
+    renderPostCoupon();
+
+    fireEvent.change(await screen.findByLabelText(/your name/i), { target: { value: "Poster" } });
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "01712345678" } });
+    fireEvent.change(screen.getByLabelText(/^batch$/i), { target: { value: "47" } });
+    fireEvent.change(screen.getByLabelText(/department/i), { target: { value: "dept-1" } });
+    await screen.findByText("Male Hall 1");
+    fireEvent.change(screen.getByLabelText(/your hall/i), { target: { value: "hall-male-1" } });
+    const wantedHallList = await screen.findByTestId("wanted-hall-options");
+    fireEvent.click(within(wantedHallList).getByLabelText("Male Hall 2"));
+    fireEvent.change(screen.getByLabelText(/pin/i), { target: { value: "1234" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /post coupon/i }));
+
+    await screen.findByText("Your coupon is posted!");
+    expect(await screen.findByText("Matchy McMatchface", { exact: false })).toBeInTheDocument();
+  });
+
+  it("shows an empty-matches message when nobody matches yet", async () => {
+    mockApi({ matches: [] });
+    renderPostCoupon();
+
+    fireEvent.change(await screen.findByLabelText(/your name/i), { target: { value: "Poster" } });
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "01712345678" } });
+    fireEvent.change(screen.getByLabelText(/^batch$/i), { target: { value: "47" } });
+    fireEvent.change(screen.getByLabelText(/department/i), { target: { value: "dept-1" } });
+    await screen.findByText("Male Hall 1");
+    fireEvent.change(screen.getByLabelText(/your hall/i), { target: { value: "hall-male-1" } });
+    const wantedHallList = await screen.findByTestId("wanted-hall-options");
+    fireEvent.click(within(wantedHallList).getByLabelText("Male Hall 2"));
+    fireEvent.change(screen.getByLabelText(/pin/i), { target: { value: "1234" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /post coupon/i }));
+
+    await screen.findByText("Your coupon is posted!");
+    expect(await screen.findByText(/no one matches your swap yet/i)).toBeInTheDocument();
   });
 });

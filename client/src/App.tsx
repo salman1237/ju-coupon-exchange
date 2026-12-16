@@ -12,6 +12,7 @@ import EventBoard from "./pages/EventBoard";
 import PostCoupon from "./pages/PostCoupon";
 import ManageEntry from "./pages/ManageEntry";
 import ManageEntryByPhone from "./pages/ManageEntryByPhone";
+import MyMatches from "./pages/MyMatches";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
       <Route path="/events/:id" element={<EventBoard />} />
       <Route path="/events/:id/post" element={<PostCoupon />} />
       <Route path="/events/:id/manage" element={<ManageEntryByPhone />} />
+      <Route path="/events/:id/matches" element={<MyMatches />} />
       <Route path="/entries/manage/:token" element={<ManageEntry />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>

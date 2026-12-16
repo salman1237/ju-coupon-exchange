@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Check, Copy, Shuffle, ArrowLeft, KeyRound, Send, Sparkles, UserRound } from "lucide-react";
+import { CheckCircle2, Check, Copy, Shuffle, ArrowLeft, KeyRound, Send, Sparkles, UserRound, Users } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
 import { PageTransition } from "../components/PageTransition";
+import { EntryCard } from "../components/EntryCard";
 import { FIELD_CLASS, FIELD_LABEL_CLASS, FIELD_ERROR_CLASS } from "../components/fieldStyles";
-import type { CreateEntryResponse, Department, Hall } from "../types/api";
+import type { CreateEntryResponse, Department, Entry, Hall } from "../types/api";
 
 const PHONE_REGEX = /^01[3-9]\d{8}$/;
 
@@ -47,6 +48,12 @@ export default function PostCoupon() {
   const departmentsQuery = useQuery({
     queryKey: ["departments"],
     queryFn: () => api.get<Department[]>("/departments"),
+  });
+
+  const matchesQuery = useQuery({
+    queryKey: ["matches", result?.id],
+    queryFn: () => api.get<Entry[]>(`/entries/${result!.id}/matches`),
+    enabled: Boolean(result?.id),
   });
 
   const ownHall = hallsQuery.data?.find((h) => h.id === hasHallId);
@@ -119,9 +126,10 @@ export default function PostCoupon() {
 
   if (result) {
     const manageUrl = `${window.location.origin}/entries/manage/${result.manageToken}`;
+    const matches = matchesQuery.data ?? [];
     return (
       <PageTransition>
-        <main className="flex min-h-screen items-center justify-center px-4 py-10">
+        <main className="flex min-h-screen flex-col items-center px-4 py-10">
           <Card className="w-full max-w-lg border-emerald-200 bg-emerald-50/70 p-8 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
             <h1 className="mt-4 text-xl font-bold text-emerald-900">Your coupon is posted!</h1>
@@ -148,6 +156,26 @@ export default function PostCoupon() {
               Back to the board
             </button>
           </Card>
+
+          <div className="mt-6 w-full max-w-lg text-left">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-neutral-700">
+              <Users className="h-4 w-4 text-brand-600" aria-hidden="true" />
+              Matches for your coupon
+            </p>
+            {matchesQuery.isLoading && <p className="mt-2 text-sm text-neutral-500">Checking the board…</p>}
+            {!matchesQuery.isLoading && matches.length === 0 && (
+              <p className="mt-2 text-sm text-neutral-500">
+                No one matches your swap yet — check back later, or browse the board yourself.
+              </p>
+            )}
+            {matches.length > 0 && (
+              <div className="mt-3 space-y-3">
+                {matches.map((m) => (
+                  <EntryCard key={m.id} entry={m} />
+                ))}
+              </div>
+            )}
+          </div>
         </main>
       </PageTransition>
     );

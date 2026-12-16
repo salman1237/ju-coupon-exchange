@@ -4,6 +4,38 @@ Settled, non-obvious calls and why. Check here before re-litigating something.
 
 ---
 
+### Matches endpoint is public, unauthenticated, and per-entry (not per-user)
+`GET /api/entries/:id/matches` takes an entry id and returns other entries,
+with no ownership proof required — same trust level as `GET /api/entries/:id`
+and the board's list endpoint.
+**Why:** the match definition is symmetric and derived entirely from public
+fields (hasHall/wantedHalls/anyHall) already visible on the board; requiring
+auth here would protect nothing the board doesn't already expose, and would
+have forced either a second manageToken-bearing endpoint or reusing the
+mark-sold/edit ownership plumbing for a read. "My Matches" resolves the
+entry id via the existing phone+PIN `find-mine` endpoint first — that's where
+the real ownership check already lives — then calls matches with the id it
+got back.
+**How to apply:** don't add an ownership check to `findMatches`/the matches
+route later without also reconsidering whether PostCoupon's "show matches
+right after posting" flow (which calls it with the id from the create
+response, no PIN re-entry) should change to match.
+
+### Match = mutual, not one-directional
+A candidate only counts as a match if *both* sides' halls would satisfy the
+other's want: I accept their hall (I said `anyHall`, or it's on my wishlist)
+**and** they accept mine (they said `anyHall`, or my hall is on their
+wishlist). Rejected a simpler one-directional version (just "do they have
+what I want") because it would show people a "match" who, per their own
+wishlist, wouldn't actually take your hall back — not actionable for a coupon
+*swap*, which is inherently two-way.
+**Why:** generalizes FR-14's perfect-match formula (which only ever had to
+handle one hall on each side, via the board's "I have / I want" picker) to
+entries that themselves have multiple wanted halls or `anyHall` set.
+**How to apply:** if FR-14's board-level perfect-match highlighting is ever
+reworked, keep both symmetric and reuse the same formula rather than
+re-deriving it.
+
 ### F16 polish: no shared toast system added
 Checked every page's feedback pattern (AdminEntries/AdminEvents/AdminHalls/
 AdminDepartments hide/mark-sold/delete/toggle, PostCoupon/ManageEntry

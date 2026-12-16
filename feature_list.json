@@ -144,6 +144,14 @@
       "verification": "make check",
       "state": "passing",
       "evidence": "README.md added; npm install + lint+typecheck+test+build run manually for both workspaces, all green (server 13 files/50 tests, client 8 files/14 tests); make itself not installed in this dev environment but every command its check target runs was verified directly; added hash-password script for ADMIN_PASSWORD_HASH generation"
+    },
+    {
+      "id": "F18",
+      "fr": "post-F17 addition",
+      "behavior": "Matched-coupon discovery, generalizing FR-14's perfect-match formula to a real endpoint: GET /api/entries/:id/matches returns other open entries in the same event that mutually satisfy each other's has/wants (or anyHall). PostCoupon shows these matches inline right after a successful post. New /events/:id/matches \"My Matches\" page lets a student look up their own entry's matches by phone+PIN (reusing find-mine), linked from the event board next to \"Manage my entry\".",
+      "verification": "npm run test --workspace server -- entries-matches && npm run test --workspace client -- my-matches post-coupon",
+      "state": "passing",
+      "evidence": "server entries-matches.test.ts 3/3 pass (mutual match, anyHall symmetry, 404); client my-matches.test.tsx 3/3 + post-coupon.test.tsx 4/4 pass; full workspaces green (server 14 files/56 tests, client 10 files/22 tests), both builds succeed; manual E2E against real Postgres via Playwright: posted a coupon through the real form and saw the pre-existing mutual match inline on the success screen, then found that same match from the other side via /events/:id/matches, no console errors, screenshots confirm layout at 420/360px"
     }
   ]
 }

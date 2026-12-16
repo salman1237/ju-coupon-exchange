@@ -318,3 +318,36 @@ export async function deleteEntry(entryId: string, proof: OwnershipProof) {
   assertEventOpenForMutation(entry.event.status);
   await prisma.entry.delete({ where: { id: entryId } });
 }
+
+// Generalizes FR-14's perfect-match formula (entry.hasHall == me.wantsHall AND
+// entry.wantsHall includes me.hasHall) into a real, symmetric lookup: an open
+// entry "matches" this one only if each side's hall would satisfy the other's
+// want (or the other has anyHall set). Public — exposes nothing beyond what
+// the board's entry list already shows for the same event.
+export async function findMatches(entryId: string) {
+  const entry = await prisma.entry.findUnique({
+    where: { id: entryId },
+    include: { wantedHalls: true },
+  });
+  if (!entry) throw new EntryServiceError(404, "Entry not found");
+
+  const myWantedHallIds = entry.wantedHalls.map((w) => w.hallId);
+
+  const candidates = await prisma.entry.findMany({
+    where: {
+      eventId: entry.eventId,
+      status: "open",
+      id: { not: entryId },
+      // I accept the candidate's hall only if I said "any hall" or it's one I asked for.
+      ...(entry.anyHall ? {} : { hasHallId: { in: myWantedHallIds } }),
+    },
+    select: entrySelect,
+  });
+
+  // The candidate must, in turn, accept my hall (their anyHall, or my hall is on their wishlist).
+  const matches = candidates.filter(
+    (c) => c.anyHall || c.wantedHalls.some((w) => w.hall.id === entry.hasHallId)
+  );
+
+  return matches.map((c) => toPublicDto(c));
+}

@@ -4,6 +4,69 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-16 — F18: matched-coupon discovery + several reported-bug fixes (post-F17)
+
+**F18 (new, not in the original 18): matched-coupon discovery.** Added
+`GET /api/entries/:id/matches` (`server/src/services/entryService.ts`'s
+`findMatches`, routed in `entries.ts`), generalizing FR-14's ad-hoc
+perfect-match formula into a real, symmetric, public lookup: an open entry in
+the same event matches only if each side's hall would satisfy the other's
+want (or the other side has `anyHall` set). `PostCoupon.tsx` now fetches and
+shows these inline right after a successful post ("Matches for your coupon").
+New page **My Matches** (`client/src/pages/MyMatches.tsx`, route
+`/events/:id/matches`, linked from the board header next to "Manage my
+entry") lets a student look up their own matches by phone+PIN, reusing the
+existing `find-mine` endpoint. Extracted the entry-card markup (avatar, name/
+batch/department, has→wants grid, call/WhatsApp buttons) that EventBoard,
+PostCoupon's match list, and MyMatches all now share into
+`client/src/components/EntryCard.tsx`, and the `timeAgo`/`whatsAppLink`/
+`initials` helpers into `client/src/lib/entryFormat.ts` — this was the third
+place needing identical rendering, not speculative.
+**Verification:** server `entries-matches.test.ts` (3/3: mutual match,
+anyHall symmetry both directions, 404 for unknown id); client
+`my-matches.test.tsx` (3/3) + `post-coupon.test.tsx` (4/4, 2 new); full
+workspaces green (server 14 files/56 tests, client 10 files/22 tests), both
+builds pass. Manual E2E against a real Postgres via Playwright: posted a
+coupon through the actual form and saw a pre-seeded mutual match appear
+inline, then found that same match from the other side via `/events/:id/
+matches` — no console errors, screenshots checked at 420px and 360px.
+
+**Also fixed in this session, each verified against a real Postgres + the
+actual UI (not just unit tests):**
+- **WhatsApp links were missing a digit.** `wa.me/${digits}` prepended `88`
+  instead of `880` (Bangladesh's real country code), so every WhatsApp button
+  silently 404'd in the WhatsApp app. Confirmed live on production that the
+  fix shipped correctly (bundle literally contains `wa.me/880...`).
+- **Has-hall badge silently ate long hall names.** Combining `truncate` with
+  a centered flex box clips equal amounts off *both* ends with no `…` shown
+  (text-overflow doesn't apply inside `display:flex`) — e.g. "Shaheed Felani
+  Khatun Hall" rendered as "naheed Felani Khatun Ha". Dropped `truncate`; it
+  wraps to a second line now, like the Wants badges already did.
+- **Name+batch line clipped the batch number.** `truncate` on the whole
+  "name · Batch N" line let a long name eat into and hide the batch. Now only
+  the name truncates; batch stays fully visible (`shrink-0`).
+- **CI never actually ran green.** `.github/workflows/ci.yml` had no `prisma
+  generate` step, so `typecheck` ran against Prisma's empty stub client and
+  failed (this predates this session — the previous 4 runs on `main` had all
+  failed). Added `postinstall: prisma generate` to `server/package.json`.
+  That then exposed the *next* blocker: no Postgres service in CI at all, so
+  `test --workspace server` had no `DATABASE_URL`. Added a
+  `postgres:16-alpine` service + migration step. CI is green on `main` for
+  the first time.
+- **"Manage my entry" (phone+PIN flow) couldn't edit.** The token-linked
+  manage page already had a full edit form; `ManageEntryByPhone.tsx` (the one
+  actually linked from the board) only had mark-sold/delete. Added the same
+  edit form there, against the same `PATCH /entries/:id`, which already
+  accepted phone+pin as ownership proof — no server change needed.
+
+**State:** all 18 original features (F00–F17) plus F18 passing. CI green on
+`main`. Production (Dokploy, auto-deploys on push) confirmed live with these
+fixes.
+
+**Next step:** none queued — ask the user what's next.
+
+---
+
 ## 2026-12-14 — Full visual redesign pass (user-reported: UI too plain, post button invisible)
 
 **Why:** user feedback on the live site, with a screenshot — the floating "Post
