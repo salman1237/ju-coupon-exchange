@@ -4,6 +4,63 @@ Read this first at the start of every session. Newest entry on top.
 
 ---
 
+## 2026-12-16 — Production incident: every deploy since the prisma-generate CI fix silently failed to build (resolved)
+
+**What happened:** the "CI never actually ran green" fix below (commit
+`204efb7`, this same session) added `"postinstall": "prisma generate"` to
+`server/package.json` to fix GitHub Actions. It fixed CI — but broke
+production: `server/Dockerfile`'s runtime stage runs
+`npm install --workspace server --include-workspace-root --omit=dev` at line
+17, *before* `COPY server/prisma server/prisma` at line 19. `postinstall`
+fired during that install, found no `prisma/schema.prisma` yet, and failed
+with `schema.prisma: file not found` — which fails `npm install` itself, which
+fails the whole Docker build. (The Dockerfile already had its own explicit
+`RUN npx --workspace server prisma generate` steps, correctly placed *after*
+the schema is copied, in both stages — that's why it worked before; the
+blanket `postinstall` ran too early and stepped on that ordering.)
+
+**Impact:** every push to `main` since then — `204efb7` itself, `2ef7e65`,
+`37fc20a`, and `82571ca` (the entire F18 matches feature) — failed to deploy.
+Dokploy's deploy *trigger* still "succeeded" (webhook fired), but the actual
+`docker build` step failed every time, so the running `coupon-server`
+container silently kept serving `529193c` (WhatsApp-link fix only) for about
+38 hours, through four more pushes, while the client bundle *did* keep
+updating (its Dockerfile has no such step). Caught when asked to verify the
+matches feature was live: `GET /api/entries/:id/matches` on production
+returned a plain `{"error":{"message":"Not found"}}` 404 — the generic
+catch-all, not the route's own 404 — meaning the route didn't exist on the
+running server at all, despite the client bundle clearly containing the new
+"My matches" UI. SSH'd into the VPS and read Dokploy's own build logs
+(`/etc/dokploy/logs/app-synthesize-solid-state-monitor-6n5h6v/`) to find the
+exact failure and confirm every deploy since had hit it.
+
+**Fix:** removed the `postinstall` script entirely; added an explicit
+`Generate Prisma client` step (`npx --workspace server prisma generate`,
+mirroring the Dockerfile's own wording) to `.github/workflows/ci.yml`,
+scoped to the server leg, right after `npm ci` and before migrations/
+typecheck. Doesn't touch the Dockerfile or its working, deliberate ordering
+at all.
+**Verified before pushing:** built the production image locally with
+`docker build -f server/Dockerfile .` — succeeded cleanly this time (prisma
+generate running at its original, correct, post-COPY step). Full server
+suite (53/53) and client suite (22/22) still green on a fresh Postgres.
+**Why it wasn't caught sooner:** nothing in CI builds the actual Docker
+image — CI's own `npm run build --workspace server` is just `tsc`, which
+doesn't exercise install-order-dependent lifecycle scripts the way the
+Dockerfile's separate, ordered `RUN` steps do. Matches the exact shape of
+the Alpine/openssl incident further down this log: `make check` passing
+locally/in-CI doesn't mean the container image builds, let alone runs.
+**How to apply:** don't reach for `postinstall` as a shortcut for "make sure
+X runs after install" in this repo — the Dockerfile already does its own
+explicit, carefully-ordered generate steps; a blanket lifecycle script fires
+at every `npm install`, including ones (like the Dockerfile's dependency-only
+layer) that intentionally happen before the rest of the source is copied.
+Add explicit steps instead, and when touching anything install/build-order
+related, actually build the Docker image locally before pushing, not just
+`make check`.
+
+---
+
 ## 2026-12-16 — F18: matched-coupon discovery + several reported-bug fixes (post-F17)
 
 **F18 (new, not in the original 18): matched-coupon discovery.** Added
